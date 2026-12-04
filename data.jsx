@@ -599,6 +599,43 @@ const CLUBES = [
       { title: 'O Corvo', author: 'Edgar Allan Poe', keys: ['o corvo'], extra: true },
     ],
   },
+  {
+    id: 'nabokov27', nome: 'Expresso Vladimir Nabokov', sub: 'Edição Expresso · CLSL', tema: 'Três livros, um grande autor',
+    inicio: '2027-01-10', fim: '2027-03-31',
+    livros: [
+      { title: 'Lolita', author: 'Vladimir Nabokov', bookId: 'cat-cc8dcc01a3', keys: ['lolita'], abre: '2027-01-10', fim: '2027-02-14',
+        metas: [{ data: '2027-01-25', meta: 'até a Parte I, capítulo 33 · encontro ao vivo em 26/01' }, { data: '2027-02-13', meta: 'até a Parte II, capítulo 35 · encontro ao vivo em 14/02' }] },
+      { title: 'Glória', author: 'Vladimir Nabokov', bookId: 'cat-794e185e95', keys: ['gloria'], abre: '2027-02-14', fim: '2027-03-07',
+        metas: [{ data: '2027-03-06', meta: 'livro completo · encontro ao vivo em 07/03' }] },
+      { title: 'Fogo Pálido', author: 'Vladimir Nabokov', bookId: 'cat-c033d19748', keys: ['fogo palido'], abre: '2027-03-07', fim: '2027-03-31',
+        metas: [{ data: '2027-03-30', meta: 'livro completo · encontro final ao vivo em 31/03' }] },
+    ],
+  },
+  {
+    id: 'japao08', nome: 'Japão', sub: '08 · Ingens Liber · CLSL', tema: 'O país do sol nascente',
+    inicio: '2027-04-04', fim: '2027-08-14',
+    livros: [
+      { title: 'Kokoro', author: 'Natsume Sōseki', bookId: 'cat-8a5958ad4e', keys: ['kokoro'], abre: '2027-04-04', fim: '2027-04-30',
+        metas: [{ data: '2027-04-15', meta: 'até a Parte II, capítulo 13 · encontro ao vivo em 16/04' }, { data: '2027-04-29', meta: 'até o final · encontro ao vivo em 30/04' }] },
+      { title: 'O País das Neves', author: 'Yasunari Kawabata', bookId: 'cat-0aa7b42962', keys: ['pais das neves'], abre: '2027-04-30', fim: '2027-05-14',
+        metas: [{ data: '2027-05-13', meta: 'livro completo · encontro ao vivo em 14/05' }] },
+      { title: 'Confissões de uma Máscara', author: 'Yukio Mishima', bookId: 'cat-c27454851f', keys: ['confissoes de uma mascara'], abre: '2027-05-14', fim: '2027-06-04',
+        metas: [{ data: '2027-05-23', meta: 'até o capítulo 3 · encontro ao vivo em 24/05' }, { data: '2027-06-03', meta: 'até o final · encontro ao vivo em 04/06' }] },
+      { title: 'Território da Luz', author: 'Yūko Tsushima', bookId: 'cat-c71f518c37', keys: ['territorio da luz'], abre: '2027-06-04', fim: '2027-06-18',
+        metas: [{ data: '2027-06-17', meta: 'livro completo · encontro ao vivo em 18/06' }] },
+      { title: 'Kitchen', author: 'Banana Yoshimoto', bookId: 'cat-d59a0dbf70', keys: ['kitchen'], abre: '2027-06-18', fim: '2027-07-02',
+        metas: [{ data: '2027-07-01', meta: 'livro completo · encontro ao vivo em 02/07' }] },
+      { title: 'Não Me Abandone Jamais', author: 'Kazuo Ishiguro', bookId: 'nob-f5d78a005a', keys: ['nao me abandone jamais'], abre: '2027-07-02', fim: '2027-07-30',
+        metas: [{ data: '2027-07-15', meta: 'até o capítulo 11 · encontro ao vivo em 16/07' }, { data: '2027-07-29', meta: 'até o final · encontro ao vivo em 30/07' }] },
+      { title: 'Querida Konbini', author: 'Sayaka Murata', bookId: 'cat-3505dc858a', keys: ['querida konbini'], abre: '2027-07-30', fim: '2027-08-13',
+        metas: [{ data: '2027-08-12', meta: 'livro completo · encontro ao vivo em 13/08 (festa de encerramento em 14/08)' }] },
+      // leituras extras, em paralelo: ficam no fim da lista e nunca viram "o livro em curso" sozinhas
+      { title: 'O Livro do Travesseiro', author: 'Sei Shōnagon', bookId: 'cat-2964f0849c', keys: ['livro do travesseiro'], extra: true, abre: '2027-04-11', fim: '2027-06-19',
+        metas: [{ data: '2027-06-19', meta: 'até o final · 50 páginas por semana, com um áudio a cada 3 semanas' }] },
+      { title: 'Morte na Água', author: 'Kenzaburō Ōe', bookId: 'nob-753a8ab8ff', keys: ['morte na agua'], extra: true, abre: '2027-06-20', fim: '2027-08-14',
+        metas: [{ data: '2027-08-14', meta: 'até o final · 55 páginas por semana, com um áudio a cada 3 semanas' }] },
+    ],
+  },
 ];
 const _normTitulo = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // o livro do acervo que corresponde a um livro do clube (prefere quem está na Estante)
@@ -640,7 +677,8 @@ function clubeAjustado(c) {
     return { ...l, abre: a.abre || l.abre, fim: a.fim || l.fim, metas, ajustado: true };
   });
   // só reordena por data quando TODOS têm janela; clube sem calendário mantém a ordem de leitura
-  if (livros.every((l) => l.abre)) livros = livros.slice().sort((x, y) => String(x.abre).localeCompare(String(y.abre)));
+  // as leituras extras (paralelas) ficam sempre no fim
+  if (livros.every((l) => l.abre)) livros = livros.slice().sort((x, y) => ((x.extra ? 1 : 0) - (y.extra ? 1 : 0)) || String(x.abre).localeCompare(String(y.abre)));
   const comData = livros.filter((l) => l.abre && l.fim);
   return { ...c, livros,
     inicio: comData.length ? comData[0].abre : c.inicio,
@@ -667,9 +705,12 @@ function clubeAgora(hojeISO) {
     // depois o que está aberto na estante, depois o próximo por ler.
     const marcado = (window.MG && window.MG.getClubeAtual) ? window.MG.getClubeAtual(c.id) : null;
     let idx = marcado ? c.livros.findIndex(l => l.title === marcado) : -1;
-    if (idx < 0) idx = c.livros.findIndex(l => l.abre && l.fim && hoje >= l.abre && hoje < l.fim);
-    if (idx < 0) idx = livrosComBook.findIndex(lendo);
-    if (idx < 0) idx = c.livros.findIndex(l => l.abre && hoje < l.abre);
+    if (idx < 0) idx = c.livros.findIndex(l => !l.extra && l.abre && l.fim && hoje >= l.abre && hoje < l.fim);
+    if (idx < 0) idx = livrosComBook.findIndex(x => !x.l.extra && lendo(x));
+    if (idx < 0) idx = c.livros.findIndex(l => !l.extra && l.abre && hoje < l.abre);
+    // calendário já no último dia (depois do último encontro): fica o último livro que abriu
+    if (idx < 0) { for (let i = c.livros.length - 1; i >= 0; i--) { const l = c.livros[i]; if (!l.extra && l.abre && l.abre <= hoje) { idx = i; break; } } }
+    if (idx < 0) idx = livrosComBook.findIndex(x => !x.l.extra && !lido(x));
     if (idx < 0) idx = livrosComBook.findIndex(x => !lido(x));
     if (idx < 0) idx = c.livros.length - 1;
     const livro = c.livros[idx];
@@ -678,7 +719,7 @@ function clubeAgora(hojeISO) {
     const meta = (livro.abre && hoje < livro.abre)
       ? { data: livro.abre, meta: c.origem === 'minha' ? 'Começo da leitura' : 'Lendo ao vivo — as primeiras páginas', abertura: true }
       : ((livro.metas || []).find(m => m.data >= hoje) || null);
-    const proximo = c.livros[idx + 1] || null;
+    const proximo = c.livros.slice(idx + 1).find(l => !l.extra) || null;
     out.push({ clube: c, minha: c.origem === 'minha', compartilhado: !!c.compartilhado, livro, semCalendario: !c.livros.some(l => l.abre && l.fim),
       aindaNaoAbriu: !!(livro.abre && hoje < livro.abre), meta,
       diasMeta: meta ? dias(meta.data) : null, diasFim: dias(livro.fim), proximo,
