@@ -39,6 +39,10 @@ e confirme antes de mexer no banco de produção.
   `MG.aplicarMarcador`: página só AVANÇA (nunca volta; livro lido não mexe), a diferença entra no diário do dia (`src:'claude'`),
   `chapter` recebe o "onde" e o cartão **Onde paramos** (`book.ondeParamos`) aparece na aba Sobre do livro. Marcador mais
   antigo que o cartão não o substitui. Livro não achado fica na caixa (window.__marcadorPendentes).
+- A conversa (e o "onde paramos") mora nos PROJETOS do claude.ai, não no app: o cartão leva de volta ao projeto
+  ("Continuar no projeto de leitura ↗"). Links em `PROJETOS_LEITURA` (data.jsx) por título; `projetoDeLeitura(book)` casa
+  pelo título (igual ou começando pelo do projeto) e o campo `projetoUrl` de Editar livro vence a lista. Livro lido mostra
+  "Projeto de leitura" com o link; livro sem projeto não mostra cartão. Projeto novo → acrescentar na lista.
 
 ## Decisões de texto
 - **Círculos** (não "Grupos"); "clube" só para a Marginália; **a** Marginália; linguagem **neutra**.

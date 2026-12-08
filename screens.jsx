@@ -50,21 +50,28 @@ function hojeLocalISO() {
 // ONDE PARAMOS — cartão do marcador que chega dos projetos de leitura (marcador_inbox →
 // MG.aplicarMarcador). Mostra onde ela está e a pergunta em aberto; "da última vez" e o
 // resumo dos últimos capítulos ficam recolhidos (sem spoiler: param onde ela parou).
-function OndeParamos({ op }) {
+function OndeParamos({ op, projeto, lido }) {
   const [aberto, setAberto] = React.useState(false);
-  if (!op || (!op.onde && op.pagina == null)) return null;
-  const dia = op.day ? (window.fmtDiaCurto ? window.fmtDiaCurto(op.day) : op.day) : '';
-  const temMais = !!(op.daUltimaVez || op.ultimosCapitulos);
+  const temMarcador = !!(op && (op.onde || op.pagina != null)) && !lido;
+  if (!temMarcador && !projeto) return null;
+  const dia = temMarcador && op.day ? (window.fmtDiaCurto ? window.fmtDiaCurto(op.day) : op.day) : '';
+  const temMais = temMarcador && !!(op.daUltimaVez || op.ultimosCapitulos);
   return (
     <div style={{ background: T.paper, border: `1px solid ${T.hairline}`, borderLeft: `3px solid ${T.olive}`, borderRadius: 12, padding: '14px 16px', marginBottom: 22 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-        <span style={{ fontFamily: T.serif, fontSize: 17, fontWeight: 600, color: T.ink }}>Onde paramos</span>
-        {dia && <span style={{ fontSize: 11, color: T.muted, whiteSpace: 'nowrap' }}>{dia} · da conversa</span>}
+        <span style={{ fontFamily: T.serif, fontSize: 17, fontWeight: 600, color: T.ink }}>{lido ? 'Projeto de leitura' : 'Onde paramos'}</span>
+        {dia && <span style={{ fontSize: 11, color: T.muted, whiteSpace: 'nowrap' }}>{dia} · no projeto</span>}
       </div>
-      <div style={{ fontFamily: T.serif, fontSize: 15, color: T.ink, marginTop: 6, lineHeight: 1.4 }}>
-        {op.onde}{op.onde && op.pagina != null ? ' · ' : ''}{op.pagina != null ? `pág ${op.pagina}` : ''}
-      </div>
-      {op.pergunta && (
+      {temMarcador ? (
+        <div style={{ fontFamily: T.serif, fontSize: 15, color: T.ink, marginTop: 6, lineHeight: 1.4 }}>
+          {op.onde}{op.onde && op.pagina != null ? ' · ' : ''}{op.pagina != null ? `pág ${op.pagina}` : ''}
+        </div>
+      ) : (
+        <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 14.5, color: T.brown, marginTop: 6, lineHeight: 1.45 }}>
+          {lido ? 'As conversas e notas deste livro ficaram no projeto de leitura do Claude.' : 'A conversa sobre este livro acontece no projeto de leitura do Claude. É lá que se pergunta onde paramos.'}
+        </div>
+      )}
+      {temMarcador && op.pergunta && (
         <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 14.5, color: T.brown, marginTop: 10, lineHeight: 1.45 }}>
           <span style={{ fontStyle: 'normal', fontFamily: T.sans, fontSize: 11, fontWeight: 600, color: T.olive, display: 'block', marginBottom: 2 }}>Pergunta em aberto</span>
           {op.pergunta}
@@ -82,6 +89,11 @@ function OndeParamos({ op }) {
             </div>
           )}
         </>
+      )}
+      {projeto && (
+        <a href={projeto} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 12, background: T.olive, color: T.cream, borderRadius: 8, padding: '9px 14px', fontSize: 13, fontWeight: 600, textDecoration: 'none', fontFamily: T.sans }}>
+          {lido ? 'Abrir o projeto de leitura' : 'Continuar no projeto de leitura'} ↗
+        </a>
       )}
     </div>
   );
@@ -231,7 +243,7 @@ function ScreenBookDetail({ book = null, onNav = () => {}, onOpenSummary = () =>
             )}
 
             {/* onde paramos — o marcador que chega dos projetos de leitura do Claude */}
-            {b.ondeParamos && b.status !== 'read' && <OndeParamos op={b.ondeParamos}/>}
+            {!isDemo && <OndeParamos op={b.ondeParamos} projeto={window.projetoDeLeitura ? window.projetoDeLeitura(b) : null} lido={b.status === 'read'}/>}
 
             {/* abertura: o tempo da obra (narrativa + narrador), com link à Linha do Tempo */}
             <TempoDaObra book={b}/>
@@ -6483,6 +6495,7 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
   const [statusTocado, setStatusTocado] = React.useState(false);
   const mudarStatus = (v) => { setStatusTocado(true); setStatus(v); };
   const [currentPage, setCurrentPage] = React.useState(book?.currentPage || '');
+  const [projetoUrl, setProjetoUrl] = React.useState(book?.projetoUrl || '');
   const [cover, setCover] = React.useState(book?.cover || '');
   // datas de leitura (YYYY-MM-DD) — em branco = sem data; nunca inventamos
   const [startedAt, setStartedAt] = React.useState(window.diaLocal(book?.startedAt || book?.readingSince));
@@ -6591,6 +6604,7 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
       pages: pagesNum,
       currentPage: cpClamped,
       pct: pctCalc,
+      projetoUrl: /^https:\/\/claude\.ai\/project\//.test(projetoUrl.trim()) ? projetoUrl.trim() : null,
       tone,
       status,
       cover: cover || null,
@@ -6833,6 +6847,7 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
           <FieldRow label="Páginas" value={pages} onChange={setPages} placeholder="304" small type="number"/>
         </div>
         <FieldRow label="Página atual (progresso)" value={currentPage} onChange={setCurrentPage} placeholder="0" type="number"/>
+        <FieldRow label="Projeto de leitura no Claude (link)" value={projetoUrl} onChange={setProjetoUrl} placeholder="https://claude.ai/project/…"/>
 
         {isEdit && (
           <button onClick={() => {

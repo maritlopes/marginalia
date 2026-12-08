@@ -1193,7 +1193,66 @@ function nobelForAuthor(author) {
   return null;
 }
 
-Object.assign(window, { CLUBES, clubeAgora, livroDoClubeNoAcervo, clubeAjustado, clubesCalendario, seriesDaLeitora, metasColetivasProximas,
+// PROJETOS DE LEITURA no claude.ai — onde mora a conversa sobre cada livro (e o "onde paramos").
+// O app não conversa: no livro, leva de volta ao projeto. [título do projeto, uuid, ...outros nomes do livro no app]
+// Livro novo: acrescentar aqui, ou colar o link em Editar livro (campo projetoUrl, que vence esta lista).
+const PROJETOS_LEITURA = [
+  ['Jane Eyre', '01a250eb-dced-76f0-a97d-c3ee8435f0f7'],
+  ['Os Imortais', '01a1fc08-1656-7140-9e34-690601aa27f3'],
+  ['Meridiana', '01a1fc01-c2e2-766d-9efe-d94d4f9d711c'],
+  ['Voladoras', '01a1fc01-31a0-770b-b567-dd81abb7df13'],
+  ['O Deserto dos Tártaros', '01a1bdc6-25f0-732e-a5ae-2baaa44b7d56'],
+  ['O Processo', '01a1bdc4-ba11-74ee-84ac-ccf9b9c6c2f2'],
+  ['A Vida pela Frente', '01a18f14-dd96-75bd-9da0-b367aba40f56'],
+  ['A Peste', '01a163e7-40b0-7575-a788-7c036a179af7'],
+  ['Kappa e o Levante Imaginário', '01a15e73-c8ac-7701-8f59-08b4172501e5'],
+  ['O Mundo se Despedaça', '01a14b06-e5e3-748b-919f-862eead6fc60'],
+  ['Autobiografia do Vermelho', '01a12643-26f0-74b7-ae03-9e0162ec6948'],
+  ['As Brasas', '01a0f1f6-f856-74d4-9358-2e876c333e88'],
+  ['O Retrato de Dorian Gray', '01a0f1f6-3de7-7190-b601-782851621a51'],
+  ['O Médico e o Monstro', '01a0f1f5-506f-7780-bde7-934c1675c9bb'],
+  ['Ilíada', '01a0bc84-ab15-7291-b3b3-0cbf0d19f509'],
+  ['Memórias do Subsolo', '01a0bc83-236f-70a7-ad0c-803d53988fb8'],
+  ['Os perigos de fumar na cama', '01a0b706-d1c1-740b-80d6-94c9d55499ef'],
+  ['Kentukis', '01a0973d-4b7b-7537-9bce-a68d63121e3e'],
+  ['A Assombração da Casa da Colina', '01a05aee-2275-7684-bec9-c632af1511ca'],
+  ['O Vermelho e o Negro', '01a02b6a-9177-73b4-9b63-bb5235cba543'],
+  ['Guerra e Paz', '01a02b69-26c8-72ef-b1dc-391c918e67a2'],
+  ['Um Conto de Duas Cidades', '01a02b67-708c-7546-bc17-5eb6a6c491b6'],
+  ['Maria Antonieta', '01a02b65-c6d2-73cf-92b5-c8d945470217'],
+  ['Relações Perigosas', '01a02b64-7836-76ff-a7ed-b4923987c65d', 'As Ligações Perigosas', 'Ligações Perigosas'],
+  ['Os Devaneios do Caminhante Solitário', '01a02b61-3a11-7079-86cb-13eb51b26f52', 'Devaneios do caminhante solitário'],
+  ['A Descida', '01a00c5e-fd8b-705b-acfb-abafafc0da6f'],
+  ['A Volta do Parafuso', '01a00c5b-be3a-7065-b40d-dc4aed72c2af', 'A Outra Volta do Parafuso'],
+  ['O Mestre e a Margarida', '019fbf36-eb49-7048-9991-cfb0223d7769', 'O mestre e Margarida'],
+  ['O Som e a Fúria', '019f89dd-c3c8-7311-b273-27038346a70e'],
+  ['Drácula', '019f89da-bf75-7764-bc23-be3ced5854dc'],
+  ['Doutor Fausto', '019e1d38-1317-762f-9b45-3f83ad1140b2'],
+  ['Pedro Páramo', '019f8471-cdb7-7173-a47c-72c6074c499b'],
+  ['As Vinhas da Ira', '019f7040-1f79-753f-8090-11b036f384a7'],
+  ['O Jogo da Amarelinha', '019f703e-c101-7539-b058-de2e5e7ec9c6'],
+  ['Grande Sertão: Veredas', '019eefe5-426a-769b-baa3-c35bdeee5130'],
+  ['A Montanha Mágica', '019eac34-6337-71f5-85b3-c4e39092afff'],
+];
+// link do projeto de leitura de um livro: o que ela colou no livro vence; senão, pelo título
+// (igual, ou o título do app começa pelo do projeto: "Drácula Dark Edition…", "A descida: Um romance").
+function projetoDeLeitura(book) {
+  if (!book) return null;
+  const proprio = String(book.projetoUrl || '').trim();
+  if (/^https:\/\/claude\.ai\/project\//.test(proprio)) return proprio;
+  const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const t = norm(book.title);
+  if (!t) return null;
+  for (const [titulo, uuid, ...outros] of PROJETOS_LEITURA) {
+    for (const nome of [titulo, ...outros]) {
+      const n = norm(nome);
+      if (t === n || t.startsWith(n + ' ')) return 'https://claude.ai/project/' + uuid;
+    }
+  }
+  return null;
+}
+
+Object.assign(window, { CLUBES, clubeAgora, PROJETOS_LEITURA, projetoDeLeitura, livroDoClubeNoAcervo, clubeAjustado, clubesCalendario, seriesDaLeitora, metasColetivasProximas,
   NOBEL_LAUREATES, nobelForAuthor,
   BOOK_CURRENT, NOTES_SEED, BOOKS_SEED, THEMES_STUDY, ACTIVITY,
   PONTES, PONTE_CATS, GLOSSARIO, ECOS_CURADOS, curatedEcos,
