@@ -32,6 +32,14 @@ e confirme antes de mexer no banco de produção.
   `select public.ficou_enviar(email, dia, título, sentimento, frase)` → tabela `ficou_inbox` → o app busca ao
   sincronizar e marca como recebido. SQL em `sql/ficou-inbox.sql`. Para as outras pessoas: "Trazer de outra margem" (colar texto).
 
+## "Onde paramos" (marcador dos projetos de leitura)
+- Os projetos de leitura do claude.ai fecham toda nota com o bloco "ONDE PARAMOS — <slug>" e o mandam sozinhos por
+  `select public.marcador_enviar(email, dia, título, onde, página, da_última_vez, últimos_capítulos, pergunta)` → tabela
+  `marcador_inbox` (SQL em `sql/marcador-inbox.sql`). O app (`pullMarcadorInbox` em `lib/cloud.jsx`) aplica com
+  `MG.aplicarMarcador`: página só AVANÇA (nunca volta; livro lido não mexe), a diferença entra no diário do dia (`src:'claude'`),
+  `chapter` recebe o "onde" e o cartão **Onde paramos** (`book.ondeParamos`) aparece na aba Sobre do livro. Marcador mais
+  antigo que o cartão não o substitui. Livro não achado fica na caixa (window.__marcadorPendentes).
+
 ## Decisões de texto
 - **Círculos** (não "Grupos"); "clube" só para a Marginália; **a** Marginália; linguagem **neutra**.
 - Convite da Maratona Nobel **adormecido** até `2027-07-01` (`MARATONA_CONVITE` em `screens.jsx` e

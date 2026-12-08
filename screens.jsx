@@ -47,6 +47,46 @@ function hojeLocalISO() {
 // ─────────────────────────────────────────────────────────────
 // Book detail — deep reading view with progress, chapters, theme
 // ─────────────────────────────────────────────────────────────
+// ONDE PARAMOS — cartão do marcador que chega dos projetos de leitura (marcador_inbox →
+// MG.aplicarMarcador). Mostra onde ela está e a pergunta em aberto; "da última vez" e o
+// resumo dos últimos capítulos ficam recolhidos (sem spoiler: param onde ela parou).
+function OndeParamos({ op }) {
+  const [aberto, setAberto] = React.useState(false);
+  if (!op || (!op.onde && op.pagina == null)) return null;
+  const dia = op.day ? (window.fmtDiaCurto ? window.fmtDiaCurto(op.day) : op.day) : '';
+  const temMais = !!(op.daUltimaVez || op.ultimosCapitulos);
+  return (
+    <div style={{ background: T.paper, border: `1px solid ${T.hairline}`, borderLeft: `3px solid ${T.olive}`, borderRadius: 12, padding: '14px 16px', marginBottom: 22 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+        <span style={{ fontFamily: T.serif, fontSize: 17, fontWeight: 600, color: T.ink }}>Onde paramos</span>
+        {dia && <span style={{ fontSize: 11, color: T.muted, whiteSpace: 'nowrap' }}>{dia} · da conversa</span>}
+      </div>
+      <div style={{ fontFamily: T.serif, fontSize: 15, color: T.ink, marginTop: 6, lineHeight: 1.4 }}>
+        {op.onde}{op.onde && op.pagina != null ? ' · ' : ''}{op.pagina != null ? `pág ${op.pagina}` : ''}
+      </div>
+      {op.pergunta && (
+        <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 14.5, color: T.brown, marginTop: 10, lineHeight: 1.45 }}>
+          <span style={{ fontStyle: 'normal', fontFamily: T.sans, fontSize: 11, fontWeight: 600, color: T.olive, display: 'block', marginBottom: 2 }}>Pergunta em aberto</span>
+          {op.pergunta}
+        </div>
+      )}
+      {temMais && (
+        <>
+          <button onClick={() => setAberto(!aberto)} style={{ marginTop: 10, background: 'transparent', border: 0, padding: '6px 0', color: T.terra, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: T.sans }}>
+            {aberto ? 'Recolher ▴' : 'Da última vez e últimos capítulos ▾'}
+          </button>
+          {aberto && (
+            <div style={{ fontSize: 13.5, color: T.brown, lineHeight: 1.5 }}>
+              {op.daUltimaVez && <p style={{ margin: '4px 0 8px' }}><strong style={{ color: T.ink }}>Da última vez.</strong> {op.daUltimaVez}</p>}
+              {op.ultimosCapitulos && <p style={{ margin: '4px 0 0' }}><strong style={{ color: T.ink }}>Nos últimos capítulos.</strong> {op.ultimosCapitulos}</p>}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function ScreenBookDetail({ book = null, onNav = () => {}, onOpenSummary = () => {}, back = 'home' }) {
   // relê sempre a versão viva do livro na estante (para refletir edições recentes),
   // caindo para o objeto recebido e, por fim, para o livro atual / exemplo.
@@ -189,6 +229,9 @@ function ScreenBookDetail({ book = null, onNav = () => {}, onOpenSummary = () =>
                 Ainda sem resumo. Toque em <strong style={{ color: T.brown }}>Editar livro</strong> para acrescentar detalhes deste livro.
               </div>
             )}
+
+            {/* onde paramos — o marcador que chega dos projetos de leitura do Claude */}
+            {b.ondeParamos && b.status !== 'read' && <OndeParamos op={b.ondeParamos}/>}
 
             {/* abertura: o tempo da obra (narrativa + narrador), com link à Linha do Tempo */}
             <TempoDaObra book={b}/>

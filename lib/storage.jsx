@@ -574,6 +574,40 @@ const MG = {
     if (typeof window.__rerender === 'function') window.__rerender();
     return novo;
   },
+  // ONDE PARAMOS vindo do Claude (marcador_inbox): guarda o cartão "Onde paramos" no livro
+  // e, se a página AVANÇOU, atualiza o "Onde estou" (página, %) e soma a diferença no diário
+  // do dia do marcador. Nunca volta a página (ela pode ter avançado no app depois) e não mexe
+  // em livro já lido. Marcador mais antigo que o cartão atual não o substitui.
+  aplicarMarcador(bookId, r) {
+    const b = ((typeof window !== 'undefined' && window.BOOKS) || []).find(x => x && x.id === bookId);
+    if (!b || !r) return false;
+    const atual = b.ondeParamos || null;
+    const day = String(r.day || '').slice(0, 10);
+    const patch = {};
+    if (!atual || !atual.day || day >= atual.day) {
+      patch.ondeParamos = {
+        day, onde: String(r.onde || '').trim(), pagina: (r.pagina == null ? null : r.pagina),
+        daUltimaVez: String(r.da_ultima_vez || '').trim(), ultimosCapitulos: String(r.ultimos_capitulos || '').trim(),
+        pergunta: String(r.pergunta || '').trim(), origem: 'claude', recebidoEm: new Date().toISOString(),
+      };
+      if (patch.ondeParamos.onde) patch.chapter = patch.ondeParamos.onde;
+    }
+    let avancou = 0;
+    const p = parseInt(r.pagina, 10);
+    if (b.status !== 'read' && p > 0) {
+      const cur = b.currentPage || 0;
+      const tot = b.pages || 0;
+      if (p > cur && (!tot || p <= tot)) {
+        avancou = p - cur;
+        patch.currentPage = p;
+        patch.pct = tot ? Math.min(100, Math.round((p / tot) * 100)) : (b.pct || 0);
+      }
+    }
+    if (!Object.keys(patch).length) return true;   // nada novo: só marca recebido
+    this.updateBook(bookId, patch);
+    if (avancou > 0) this.logReading(avancou, bookId, { src: 'claude', date: day || undefined });
+    return true;
+  },
   // acha o livro da estante pelo título (sem acento/caixa; aceita título parcial; prefere o que está em leitura)
   acharLivroPorTitulo(titulo) {
     const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
