@@ -608,6 +608,48 @@ const MG = {
     if (avancou > 0) this.logReading(avancou, bookId, { src: 'claude', date: day || undefined });
     return true;
   },
+  // CARDS DO LIVRO vindos do Claude (cards_inbox): Personagens · O autor · Enredo até aqui.
+  // Cada envio traz o card INTEIRO (até onde ela leu); guarda só a versão mais recente de cada
+  // tipo em book.cards[tipo]. Tudo vira TEXTO limpo (o app nunca renderiza HTML vindo de fora).
+  // Envio mais antigo que o card guardado não o substitui. Tipo/forma inválidos → false (fica na caixa).
+  aplicarCard(bookId, r) {
+    const b = ((typeof window !== 'undefined' && window.BOOKS) || []).find(x => x && x.id === bookId);
+    if (!b || !r) return false;
+    const tipo = String(r.tipo || '');
+    if (!['personagens', 'autor', 'enredo'].includes(tipo)) return false;
+    const c = (r.conteudo && typeof r.conteudo === 'object') ? r.conteudo : {};
+    const tx = (v, max) => String(v == null ? '' : v).replace(/<[^>]*>/g, '').trim().slice(0, max || 2000);
+    const lista = (v, max, n) => (Array.isArray(v) ? v : (v ? [v] : [])).map(x => tx(x, max)).filter(Boolean).slice(0, n || 30);
+    let conteudo = null;
+    if (tipo === 'personagens') {
+      const grupos = (Array.isArray(c.grupos) ? c.grupos : []).slice(0, 40).map(g => ({
+        nome: tx(g && g.nome, 120),
+        personagens: (Array.isArray(g && g.personagens) ? g.personagens : []).slice(0, 80).map(p => ({
+          nome: tx(p && p.nome, 120), outrosNomes: lista(p && p.outros_nomes, 120, 12),
+          primeiraVez: tx(p && p.primeira_vez, 160), quem: tx(p && p.quem, 600),
+          ligaSe: tx(p && p.liga_se, 600), ateAgora: tx(p && p.ate_agora, 900),
+        })).filter(p => p.nome),
+      })).filter(g => g.personagens.length);
+      if (!grupos.length) return false;
+      conteudo = { grupos };
+    } else if (tipo === 'autor') {
+      conteudo = { nome: tx(c.nome, 160), datas: tx(c.datas, 200), resumo: tx(c.resumo, 3000),
+        paraEstaObra: tx(c.para_esta_obra, 2000), fatos: lista(c.fatos, 400, 12) };
+      if (!conteudo.nome || !conteudo.resumo) return false;
+    } else {
+      const caps = (Array.isArray(c.capitulos) ? c.capitulos : []).slice(0, 400)
+        .map(x => ({ onde: tx(x && x.onde, 160), resumo: tx(x && x.resumo, 1500) })).filter(x => x.resumo);
+      if (!caps.length) return false;
+      conteudo = { capitulos: caps };
+    }
+    const enviadoEm = String(r.created_at || new Date().toISOString());
+    const cards = { ...(b.cards || {}) };
+    const atual = cards[tipo];
+    if (atual && atual.enviadoEm && enviadoEm < atual.enviadoEm) return true;   // mais antigo: só marca recebido
+    cards[tipo] = { ateOnde: tx(r.ate_onde, 300), conteudo, enviadoEm, recebidoEm: new Date().toISOString(), origem: 'claude' };
+    this.updateBook(bookId, { cards });
+    return true;
+  },
   // acha o livro da estante pelo título (sem acento/caixa; aceita título parcial; prefere o que está em leitura)
   acharLivroPorTitulo(titulo) {
     const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();

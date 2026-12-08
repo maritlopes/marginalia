@@ -272,6 +272,30 @@
       if (typeof window.__rerender === 'function') window.__rerender();
     } catch (e) { console.warn('[nuvem] marcador_inbox:', e && e.message); }
   }
+  // CARDS DO LIVRO vindos do Claude (Personagens · O autor · Enredo até aqui): os projetos de
+  // leitura gravam em cards_inbox (função cards_enviar), sempre o card inteiro; aqui o app acha o
+  // livro pelo título, guarda a versão mais recente de cada tipo (MG.aplicarCard) e marca recebido.
+  // Livro não encontrado fica esperando na caixa (window.__cardsPendentes).
+  async function pullCardsInbox() {
+    try {
+      const { data, error } = await sb.from('cards_inbox')
+        .select('id, book_title, tipo, ate_onde, conteudo, created_at')
+        .is('consumed_at', null).order('created_at', { ascending: true });
+      if (error || !data || !data.length) return;
+      const recebidos = [], pendentes = [];
+      for (const r of data) {
+        const b = MG.acharLivroPorTitulo ? MG.acharLivroPorTitulo(r.book_title) : null;
+        if (!b || !MG.aplicarCard) { pendentes.push(r); continue; }
+        if (MG.aplicarCard(b.id, r)) recebidos.push(r.id); else pendentes.push(r);
+      }
+      if (recebidos.length) {
+        const { error: e2 } = await sb.from('cards_inbox').update({ consumed_at: new Date().toISOString() }).in('id', recebidos);
+        if (e2) console.warn('[nuvem] cards_inbox recebido:', e2.message);
+      }
+      window.__cardsPendentes = pendentes;
+      if (typeof window.__rerender === 'function') window.__rerender();
+    } catch (e) { console.warn('[nuvem] cards_inbox:', e && e.message); }
+  }
   // ao voltar para o app: traz o que mudou em outros aparelhos (puxa + mescla + envia)
   // e o que chegou do Claude — no máximo a cada 20 s
   let ultimaVolta = 0;
@@ -281,6 +305,7 @@
     ultimaVolta = Date.now();
     await pullFicouInbox();
     await pullMarcadorInbox();
+    await pullCardsInbox();
     push();
   });
 
@@ -305,6 +330,7 @@
     atualizarTela();
     await pullFicouInbox();                    // o que ficou, vindo do Claude
     await pullMarcadorInbox();                 // onde paramos, vindo dos projetos de leitura
+    await pullCardsInbox();                    // personagens, autor e enredo, vindos dos projetos
     await push();                              // sobe o resultado mesclado
     setStatus('Sincronizado');
     // depois de sincronizar, as capas embutidas vão para o armazenamento (em segundo plano)

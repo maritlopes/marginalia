@@ -99,6 +99,107 @@ function OndeParamos({ op, projeto, lido }) {
   );
 }
 
+// CARDS DO LIVRO — Personagens · O autor · Enredo até aqui, vindos dos projetos de leitura
+// (cards_inbox → MG.aplicarCard → book.cards). Só texto; param onde ela está (sem spoiler: o app
+// mostra apenas o que o projeto mandou). Uma aba por card; aba sem conteúdo diz que ainda não chegou.
+function CardsDoLivro({ cards }) {
+  const c = cards || {};
+  const abas = [['personagens', 'Personagens'], ['autor', 'O autor'], ['enredo', 'Enredo']];
+  const primeira = (abas.find(([k]) => c[k]) || [null])[0];
+  const [aba, setAba] = React.useState(primeira);
+  const [abertoP, setAbertoP] = React.useState(null);
+  const [anteriores, setAnteriores] = React.useState(false);
+  if (!primeira) return null;
+  const card = c[aba];
+  const dia = card && card.enviadoEm ? (window.fmtDiaCurto ? window.fmtDiaCurto(String(card.enviadoEm).slice(0, 10)) : String(card.enviadoEm).slice(0, 10)) : '';
+  const rot = { fontFamily: T.sans, fontSize: 11, fontWeight: 600, color: T.olive };
+  const corpo = { fontSize: 13.5, color: T.brown, lineHeight: 1.5 };
+  let conteudo = null;
+  if (!card) {
+    conteudo = <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 14, color: T.muted, lineHeight: 1.45 }}>Ainda não chegou do projeto de leitura.</div>;
+  } else if (aba === 'personagens') {
+    conteudo = (card.conteudo.grupos || []).map((g, gi) => (
+      <div key={gi} style={{ marginTop: gi ? 14 : 0 }}>
+        {g.nome && <div style={{ ...rot, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 }}>{g.nome}</div>}
+        {g.personagens.map((p, pi) => {
+          const id = gi + '.' + pi;
+          const aberto = abertoP === id;
+          const temMais = !!(p.ligaSe || p.ateAgora || p.primeiraVez);
+          return (
+            <div key={pi} onClick={() => temMais && setAbertoP(aberto ? null : id)}
+              style={{ padding: '8px 0', borderTop: pi ? `1px solid ${T.hairlineSoft}` : 0, cursor: temMais ? 'pointer' : 'default' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontFamily: T.serif, fontSize: 15.5, fontWeight: 600, color: T.ink, overflowWrap: 'anywhere' }}>{p.nome}</span>
+                {temMais && <span style={{ fontSize: 11, color: T.terra, flexShrink: 0 }}>{aberto ? '▴' : '▾'}</span>}
+              </div>
+              {p.outrosNomes && p.outrosNomes.length > 0 && <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 13, color: T.muted, marginTop: 1, overflowWrap: 'anywhere' }}>também {p.outrosNomes.join(' · ')}</div>}
+              {p.quem && <div style={{ ...corpo, marginTop: 3 }}>{p.quem}</div>}
+              {aberto && (
+                <div style={{ ...corpo, marginTop: 6 }}>
+                  {p.ligaSe && <p style={{ margin: '0 0 6px' }}><strong style={{ color: T.ink }}>Liga-se a.</strong> {p.ligaSe}</p>}
+                  {p.ateAgora && <p style={{ margin: '0 0 6px' }}><strong style={{ color: T.ink }}>Até agora.</strong> {p.ateAgora}</p>}
+                  {p.primeiraVez && <p style={{ margin: 0, fontSize: 12, color: T.muted }}>Aparece em: {p.primeiraVez}</p>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    ));
+  } else if (aba === 'autor') {
+    const a = card.conteudo;
+    conteudo = (
+      <div>
+        <div style={{ fontFamily: T.serif, fontSize: 17, fontWeight: 600, color: T.ink }}>{a.nome}</div>
+        {a.datas && <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>{a.datas}</div>}
+        <p style={{ ...corpo, margin: '8px 0 0', whiteSpace: 'pre-line' }}>{a.resumo}</p>
+        {a.paraEstaObra && <div style={{ marginTop: 10 }}><span style={{ ...rot, display: 'block', marginBottom: 2 }}>Para esta obra</span><p style={{ ...corpo, margin: 0, whiteSpace: 'pre-line' }}>{a.paraEstaObra}</p></div>}
+        {a.fatos && a.fatos.length > 0 && <ul style={{ ...corpo, margin: '10px 0 0', paddingLeft: 18 }}>{a.fatos.map((f, i) => <li key={i} style={{ marginBottom: 3 }}>{f}</li>)}</ul>}
+      </div>
+    );
+  } else {
+    const caps = card.conteudo.capitulos || [];
+    const VIS = 3;
+    const ocultos = anteriores ? 0 : Math.max(0, caps.length - VIS);
+    conteudo = (
+      <div>
+        {ocultos > 0 && (
+          <button onClick={() => setAnteriores(true)} style={{ background: 'transparent', border: 0, padding: '0 0 8px', color: T.terra, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: T.sans }}>
+            Capítulos anteriores ({ocultos}) ▾
+          </button>
+        )}
+        {caps.slice(ocultos).map((x, i) => (
+          <div key={i} style={{ padding: '7px 0', borderTop: (i || ocultos) ? `1px solid ${T.hairlineSoft}` : 0 }}>
+            {x.onde && <div style={{ ...rot, marginBottom: 2 }}>{x.onde}</div>}
+            <div style={corpo}>{x.resumo}</div>
+          </div>
+        ))}
+        {anteriores && caps.length > VIS && (
+          <button onClick={() => setAnteriores(false)} style={{ background: 'transparent', border: 0, padding: '6px 0 0', color: T.terra, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: T.sans }}>Recolher ▴</button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div style={{ background: T.paper, border: `1px solid ${T.hairline}`, borderLeft: `3px solid ${T.terra}`, borderRadius: 12, padding: '12px 14px 14px', marginBottom: 22 }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+        {abas.map(([k, nome]) => (
+          <button key={k} onClick={() => setAba(k)} style={{
+            border: `1px solid ${aba === k ? T.terra : T.hairline}`, background: aba === k ? T.terra : 'transparent',
+            color: aba === k ? T.cream : (c[k] ? T.ink : T.muted), borderRadius: 999, padding: '6px 11px',
+            fontSize: 12.5, fontWeight: 600, fontFamily: T.sans, cursor: 'pointer' }}>{nome}</button>
+        ))}
+      </div>
+      {card && (card.ateOnde || dia) && (
+        <div style={{ fontSize: 11, color: T.muted, marginBottom: 8 }}>
+          {card.ateOnde ? `${aba === 'enredo' ? 'resumo ' : ''}até ${card.ateOnde}` : ''}{card.ateOnde && dia ? ' · ' : ''}{dia ? `${dia} · do projeto` : ''}
+        </div>
+      )}
+      {conteudo}
+    </div>
+  );
+}
+
 function ScreenBookDetail({ book = null, onNav = () => {}, onOpenSummary = () => {}, back = 'home' }) {
   // relê sempre a versão viva do livro na estante (para refletir edições recentes),
   // caindo para o objeto recebido e, por fim, para o livro atual / exemplo.
@@ -244,6 +345,9 @@ function ScreenBookDetail({ book = null, onNav = () => {}, onOpenSummary = () =>
 
             {/* onde paramos — o marcador que chega dos projetos de leitura do Claude */}
             {!isDemo && <OndeParamos op={b.ondeParamos} projeto={window.projetoDeLeitura ? window.projetoDeLeitura(b) : null} lido={b.status === 'read'}/>}
+
+            {/* personagens · o autor · enredo até aqui — os cards dos projetos de leitura */}
+            {!isDemo && <CardsDoLivro key={b.id} cards={b.cards}/>}
 
             {/* abertura: o tempo da obra (narrativa + narrador), com link à Linha do Tempo */}
             <TempoDaObra book={b}/>

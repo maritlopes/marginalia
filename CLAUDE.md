@@ -47,6 +47,18 @@ e confirme antes de mexer no banco de produção.
   `select public.leitura_no_app(email, título)` (SQL em `sql/leitura-no-app.sql`) → página atual, total, %, capítulo e último
   dia do diário daquele livro no app; se o app estiver à frente do último marcador, o projeto diz "No app você está na pág X".
 
+## Cards do livro (Personagens · O autor · Enredo)
+- Os projetos de leitura mandam sozinhos, a cada atualização, o card INTEIRO por
+  `select public.cards_enviar(email, título, tipo, até_onde, conteúdo::jsonb)` → tabela `cards_inbox` (SQL em
+  `sql/cards-inbox.sql`; tipo `personagens` | `autor` | `enredo`; JSON de texto, sem HTML — a função recusa `<`).
+  Formatos: personagens `{grupos:[{nome, personagens:[{nome, outros_nomes[], primeira_vez, quem, liga_se, ate_agora}]}]}`;
+  autor `{nome, datas, resumo, para_esta_obra, fatos[]}`; enredo `{capitulos:[{onde, resumo}]}` (por capítulo, do começo até onde ela leu).
+- O app (`pullCardsInbox` em `lib/cloud.jsx`, no login e ao voltar ao app) aplica com `MG.aplicarCard`: limpa tudo para texto,
+  guarda só a versão mais recente de cada tipo em `book.cards[tipo]` ({ateOnde, conteudo, enviadoEm}); envio mais antigo não
+  substitui. Componente `CardsDoLivro` (screens.jsx) logo abaixo do Onde paramos, na aba Sobre: três pílulas; personagens por
+  grupo (toque abre relações e "até agora"); enredo mostra os 3 últimos capítulos e recolhe os anteriores.
+- Sem spoiler é responsabilidade do projeto (os cards param onde ela está); o app só mostra o que chegou.
+
 ## Decisões de texto
 - **Círculos** (não "Grupos"); "clube" só para a Marginália; **a** Marginália; linguagem **neutra**.
 - Convite da Maratona Nobel **adormecido** até `2027-07-01` (`MARATONA_CONVITE` em `screens.jsx` e
