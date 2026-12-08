@@ -43,6 +43,9 @@ e confirme antes de mexer no banco de produção.
   ("Continuar no projeto de leitura ↗"). Links em `PROJETOS_LEITURA` (data.jsx) por título; `projetoDeLeitura(book)` casa
   pelo título (igual ou começando pelo do projeto) e o campo `projetoUrl` de Editar livro vence a lista. Livro lido mostra
   "Projeto de leitura" com o link; livro sem projeto não mostra cartão. Projeto novo → acrescentar na lista.
+- Caminho de volta: na abertura de cada conversa (e quando ela pergunta onde estamos) o projeto consulta, só leitura,
+  `select public.leitura_no_app(email, título)` (SQL em `sql/leitura-no-app.sql`) → página atual, total, %, capítulo e último
+  dia do diário daquele livro no app; se o app estiver à frente do último marcador, o projeto diz "No app você está na pág X".
 
 ## Decisões de texto
 - **Círculos** (não "Grupos"); "clube" só para a Marginália; **a** Marginália; linguagem **neutra**.
