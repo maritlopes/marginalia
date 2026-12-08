@@ -2,8 +2,8 @@
 -- em 2026-12-08, migração "cards_inbox"). Mesmo desenho do marcador_inbox: os projetos de leitura do
 -- claude.ai gravam aqui SÓ pela função cards_enviar (pelo conector, com acesso de administradora;
 -- anon/authenticated não podem chamá-la). Conteúdo é JSON estruturado de TEXTO (nunca HTML); o app
--- mostra como texto. A cada atualização o projeto manda o card INTEIRO (até onde ela leu); o app
--- guarda só a versão mais recente de cada tipo no livro e marca consumed_at.
+-- mostra como texto. O projeto manda o card INTEIRO; o app guarda só a versão mais recente de cada
+-- tipo no livro e marca consumed_at.
 --
 -- Formatos (campos de texto; os opcionais podem faltar):
 --   personagens: {"grupos":[{"nome":"Família Rostov","personagens":[{"nome":"Natacha Rostova",
@@ -11,7 +11,9 @@
 --                 "quem":"…","liga_se":"filha de…; amiga de…","ate_agora":"…"}]}]}
 --   autor:       {"nome":"Liev Tolstói","datas":"Iásnaia Poliana, 1828 – Astápovo, 1910",
 --                 "resumo":"…","para_esta_obra":"…","fatos":["…","…"]}
---   enredo:      {"capitulos":[{"onde":"Cap. 1","resumo":"…"}, …]}   (em ordem, do começo até onde ela leu)
+--   enredo:      {"sinopse":"…"}  — sinopse de contracapa, sem spoilers (desde 2026-12-08, pedido dela: cards estáveis,
+--                 enviados uma vez). Ainda aceito: {"capitulos":[{"onde":"Cap. 1","resumo":"…"}, …]}.
+--   personagens: desde 2026-12-08 é o ELENCO COMPLETO, cada um só como entra na história (sem "ate_agora").
 create table if not exists public.cards_inbox (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -70,12 +72,15 @@ begin
       raise exception 'Autor: faltam "nome" e "resumo"';
     end if;
   else
-    if jsonb_typeof(p_conteudo->'capitulos') <> 'array' or jsonb_array_length(p_conteudo->'capitulos') = 0 then
-      raise exception 'Enredo: falta "capitulos" (lista de {onde, resumo})';
-    end if;
-    if exists (select 1 from jsonb_array_elements(p_conteudo->'capitulos') x
-               where jsonb_typeof(x) <> 'object' or btrim(coalesce(x->>'resumo', '')) = '') then
-      raise exception 'Enredo: cada capítulo precisa de "resumo"';
+    -- enredo: de preferência a SINOPSE sem spoilers (texto); a lista por capítulo continua aceita
+    if btrim(coalesce(p_conteudo->>'sinopse', '')) = '' then
+      if jsonb_typeof(p_conteudo->'capitulos') is distinct from 'array' or jsonb_array_length(p_conteudo->'capitulos') = 0 then
+        raise exception 'Enredo: falta "sinopse" (texto)';
+      end if;
+      if exists (select 1 from jsonb_array_elements(p_conteudo->'capitulos') x
+                 where jsonb_typeof(x) <> 'object' or btrim(coalesce(x->>'resumo', '')) = '') then
+        raise exception 'Enredo: cada capítulo precisa de "resumo"';
+      end if;
     end if;
   end if;
 

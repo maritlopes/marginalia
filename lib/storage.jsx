@@ -637,10 +637,12 @@ const MG = {
         paraEstaObra: tx(c.para_esta_obra, 2000), fatos: lista(c.fatos, 400, 12) };
       if (!conteudo.nome || !conteudo.resumo) return false;
     } else {
+      // sinopse sem spoilers (o formato atual); a lista por capítulo ainda é aceita
+      const sinopse = tx(c.sinopse, 4000);
       const caps = (Array.isArray(c.capitulos) ? c.capitulos : []).slice(0, 400)
         .map(x => ({ onde: tx(x && x.onde, 160), resumo: tx(x && x.resumo, 1500) })).filter(x => x.resumo);
-      if (!caps.length) return false;
-      conteudo = { capitulos: caps };
+      if (!sinopse && !caps.length) return false;
+      conteudo = sinopse ? { sinopse } : { capitulos: caps };
     }
     const enviadoEm = String(r.created_at || new Date().toISOString());
     const cards = { ...(b.cards || {}) };

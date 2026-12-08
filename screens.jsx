@@ -100,8 +100,8 @@ function OndeParamos({ op, projeto, lido }) {
 }
 
 // CARDS DO LIVRO — Personagens · O autor · Enredo até aqui, vindos dos projetos de leitura
-// (cards_inbox → MG.aplicarCard → book.cards). Só texto; param onde ela está (sem spoiler: o app
-// mostra apenas o que o projeto mandou). Uma aba por card; aba sem conteúdo diz que ainda não chegou.
+// (cards_inbox → MG.aplicarCard → book.cards). Só texto, sem spoiler: elenco completo (cada um como
+// entra na história) e sinopse de contracapa; a lista por capítulo antiga ainda é mostrada. Uma aba por card; aba sem conteúdo diz que ainda não chegou.
 function CardsDoLivro({ cards }) {
   const c = cards || {};
   const abas = [['personagens', 'Personagens'], ['autor', 'O autor'], ['enredo', 'Enredo']];
@@ -157,6 +157,8 @@ function CardsDoLivro({ cards }) {
         {a.fatos && a.fatos.length > 0 && <ul style={{ ...corpo, margin: '10px 0 0', paddingLeft: 18 }}>{a.fatos.map((f, i) => <li key={i} style={{ marginBottom: 3 }}>{f}</li>)}</ul>}
       </div>
     );
+  } else if (card.conteudo.sinopse) {
+    conteudo = <p style={{ ...corpo, fontSize: 14, margin: 0, whiteSpace: 'pre-line' }}>{card.conteudo.sinopse}</p>;
   } else {
     const caps = card.conteudo.capitulos || [];
     const VIS = 3;
@@ -192,7 +194,7 @@ function CardsDoLivro({ cards }) {
       </div>
       {card && (card.ateOnde || dia) && (
         <div style={{ fontSize: 11, color: T.muted, marginBottom: 8 }}>
-          {card.ateOnde ? `${aba === 'enredo' ? 'resumo ' : ''}até ${card.ateOnde}` : ''}{card.ateOnde && dia ? ' · ' : ''}{dia ? `${dia} · do projeto` : ''}
+          {card.ateOnde ? `${aba === 'enredo' ? 'resumo ' : ''}até ${card.ateOnde}` : (aba === 'enredo' && card.conteudo.sinopse ? 'sinopse sem spoilers' : '')}{(card.ateOnde || (aba === 'enredo' && card.conteudo.sinopse)) && dia ? ' · ' : ''}{dia ? `${dia} · do projeto` : ''}
         </div>
       )}
       {conteudo}
