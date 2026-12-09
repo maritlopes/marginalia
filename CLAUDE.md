@@ -58,7 +58,7 @@ e confirme antes de mexer no banco de produção.
   (a lista antiga `{capitulos:[{onde, resumo}]}` ainda é aceita e mostrada).
 - O app (`pullCardsInbox` em `lib/cloud.jsx`, no login e ao voltar ao app) aplica com `MG.aplicarCard`: limpa tudo para texto,
   guarda só a versão mais recente de cada tipo em `book.cards[tipo]` ({ateOnde, conteudo, enviadoEm}); envio mais antigo não
-  substitui. Componente `CardsDoLivro` (screens.jsx) logo abaixo do Onde paramos, na aba Sobre: três pílulas; personagens por
+  substitui. Componente `CardsDoLivro` (screens.jsx) logo abaixo do Onde paramos, na aba Sobre: três pílulas que começam RECOLHIDAS (toque abre, novo toque recolhe; pedido dela 09/12/2026); personagens por
   grupo (toque abre ligações, "até agora" se houver e onde aparece); enredo mostra a sinopse.
 - Sem spoiler é responsabilidade do projeto; o app só mostra o que chegou.
 
