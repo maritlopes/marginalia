@@ -106,16 +106,19 @@ function CardsDoLivro({ cards }) {
   const c = cards || {};
   const abas = [['personagens', 'Personagens'], ['autor', 'O autor'], ['enredo', 'Enredo']];
   const primeira = (abas.find(([k]) => c[k]) || [null])[0];
-  const [aba, setAba] = React.useState(primeira);
+  // começa RECOLHIDO: o card só abre no toque; tocar de novo na mesma pílula recolhe.
+  const [aba, setAba] = React.useState(null);
   const [abertoP, setAbertoP] = React.useState(null);
   const [anteriores, setAnteriores] = React.useState(false);
   if (!primeira) return null;
-  const card = c[aba];
+  const card = aba ? c[aba] : null;
   const dia = card && card.enviadoEm ? (window.fmtDiaCurto ? window.fmtDiaCurto(String(card.enviadoEm).slice(0, 10)) : String(card.enviadoEm).slice(0, 10)) : '';
   const rot = { fontFamily: T.sans, fontSize: 11, fontWeight: 600, color: T.olive };
   const corpo = { fontSize: 13.5, color: T.brown, lineHeight: 1.5 };
   let conteudo = null;
-  if (!card) {
+  if (!aba) {
+    conteudo = null;
+  } else if (!card) {
     conteudo = <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 14, color: T.muted, lineHeight: 1.45 }}>Ainda não chegou do projeto de leitura.</div>;
   } else if (aba === 'personagens') {
     conteudo = (card.conteudo.grupos || []).map((g, gi) => (
@@ -183,13 +186,13 @@ function CardsDoLivro({ cards }) {
     );
   }
   return (
-    <div style={{ background: T.paper, border: `1px solid ${T.hairline}`, borderLeft: `3px solid ${T.terra}`, borderRadius: 12, padding: '12px 14px 14px', marginBottom: 22 }}>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+    <div style={{ background: T.paper, border: `1px solid ${T.hairline}`, borderLeft: `3px solid ${T.terra}`, borderRadius: 12, padding: aba ? '12px 14px 14px' : '12px 14px', marginBottom: 22 }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: aba ? 10 : 0 }}>
         {abas.map(([k, nome]) => (
-          <button key={k} onClick={() => setAba(k)} style={{
+          <button key={k} onClick={() => { setAba(aba === k ? null : k); setAbertoP(null); setAnteriores(false); }} aria-expanded={aba === k} style={{
             border: `1px solid ${aba === k ? T.terra : T.hairline}`, background: aba === k ? T.terra : 'transparent',
             color: aba === k ? T.cream : (c[k] ? T.ink : T.muted), borderRadius: 999, padding: '6px 11px',
-            fontSize: 12.5, fontWeight: 600, fontFamily: T.sans, cursor: 'pointer' }}>{nome}</button>
+            fontSize: 12.5, fontWeight: 600, fontFamily: T.sans, cursor: 'pointer' }}>{nome} {aba === k ? '▴' : '▾'}</button>
         ))}
       </div>
       {card && (card.ateOnde || dia) && (
