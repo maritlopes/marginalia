@@ -636,6 +636,31 @@ const CLUBES = [
         metas: [{ data: '2027-08-14', meta: 'até o final · 55 páginas por semana, com um áudio a cada 3 semanas' }] },
     ],
   },
+  {
+    // Clube dos Desencalhados — calendário 2027 enviado por ela em 19/12/2026: um livro (ou dois
+    // meses, ou três) por vez, sem encontros nem metas publicados. As metas abaixo são só os
+    // marcos do fim de cada mês (sugestão); se o clube divulgar datas, entram pelo editor dos Círculos.
+    id: 'desencalhados27', nome: 'Clube dos Desencalhados', sub: 'Calendário 2027', tema: 'Os livros que esperavam na estante',
+    inicio: '2027-01-01', fim: '2027-12-31',
+    livros: [
+      { title: 'Nó de Víboras', author: 'François Mauriac', bookId: 'nob-b17c443dbb', keys: ['no de viboras'], abre: '2027-01-01', fim: '2027-01-31',
+        metas: [{ data: '2027-01-31', meta: 'livro completo' }] },
+      { title: 'Pachinko', author: 'Min Jin Lee', bookId: 'cat-7f7a3ecb6a', keys: ['pachinko'], abre: '2027-02-01', fim: '2027-03-31',
+        metas: [{ data: '2027-02-28', meta: 'metade do livro (sugestão)' }, { data: '2027-03-31', meta: 'até o final' }] },
+      { title: 'A Cor Púrpura', author: 'Alice Walker', bookId: 'cat-6bb6a5ec48', keys: ['cor purpura'], abre: '2027-04-01', fim: '2027-04-30',
+        metas: [{ data: '2027-04-30', meta: 'livro completo' }] },
+      { title: 'Dom Quixote', author: 'Miguel de Cervantes', bookId: 'cat-ed48f9e7c7', keys: ['dom quixote'], abre: '2027-05-01', fim: '2027-07-31',
+        metas: [{ data: '2027-05-31', meta: 'um terço do livro (sugestão)' }, { data: '2027-06-30', meta: 'dois terços do livro (sugestão)' }, { data: '2027-07-31', meta: 'até o final' }] },
+      { title: 'Herdeiras do Mar', author: 'Mary Lynn Bracht', bookId: 'cat-4eb794b699', keys: ['herdeiras do mar'], abre: '2027-08-01', fim: '2027-08-31',
+        metas: [{ data: '2027-08-31', meta: 'livro completo' }] },
+      { title: 'Doutor Jivago', author: 'Boris Pasternak', bookId: 'nob-205523c0de', keys: ['doutor jivago'], abre: '2027-09-01', fim: '2027-10-31',
+        metas: [{ data: '2027-09-30', meta: 'metade do livro (sugestão)' }, { data: '2027-10-31', meta: 'até o final' }] },
+      { title: 'A Paixão Segundo G.H.', author: 'Clarice Lispector', bookId: 'cat-70b4959953', keys: ['paixao segundo g'], abre: '2027-11-01', fim: '2027-11-30',
+        metas: [{ data: '2027-11-30', meta: 'livro completo' }] },
+      { title: 'Cinzas do Norte', author: 'Milton Hatoum', bookId: 'cat-9cb736587f', keys: ['cinzas do norte'], abre: '2027-12-01', fim: '2027-12-31',
+        metas: [{ data: '2027-12-31', meta: 'livro completo' }] },
+    ],
+  },
 ];
 const _normTitulo = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // o livro do acervo que corresponde a um livro do clube (prefere quem está na Estante)
