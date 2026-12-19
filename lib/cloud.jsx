@@ -332,6 +332,15 @@
     await pullMarcadorInbox();                 // onde paramos, vindo dos projetos de leitura
     await pullCardsInbox();                    // personagens, autor e enredo, vindos dos projetos
     await push();                              // sobe o resultado mesclado
+    // UMA VEZ por aparelho, e só DEPOIS do merge (para não carimbar livro velho como novo):
+    // grava o país do autor nos livros da Estante e nos lidos (O Mundo em Livros)
+    try {
+      if (!localStorage.getItem('mg_pais_backfill_v1') && MG.backfillPaises) {
+        const n = MG.backfillPaises();
+        localStorage.setItem('mg_pais_backfill_v1', new Date().toISOString());
+        if (n) await push();
+      }
+    } catch (e) { console.warn('[mundo] países:', e && e.message); }
     setStatus('Sincronizado');
     // depois de sincronizar, as capas embutidas vão para o armazenamento (em segundo plano)
     setTimeout(() => { offloadCovers().catch(() => {}); }, 4000);
