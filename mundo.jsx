@@ -422,7 +422,7 @@ function LivroLinha({ b, extra, onClick }) {
 // conquistado no ano (mesmo fora do roteiro); no roteiro, o país ganha ✓.
 const MESES_LONGOS_MUNDO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const METAS_MUNDO = [
-  { meta: 12, t: '12 países', s: '1 país novo por mês' },
+  { meta: 12, t: '12 países', s: '1 país novo por mês, no mínimo' },
   { meta: 20, t: '20 países', s: '2 por mês em quase todos os meses' },
   { meta: 24, t: '24 países', s: '2 países novos por mês' },
 ];
@@ -462,7 +462,7 @@ function montarRoteiro(ano, meta, fronteira, jaUsados = new Set()) {
 function DesafioMundo({ M, onAbrir, onPais }) {
   const desafio = (typeof MG !== 'undefined' && MG.getMundoDesafio) ? MG.getMundoDesafio() : null;
   const [escolhendo, setEscolhendo] = React.useState(false);
-  const [metaEscolhida, setMetaEscolhida] = React.useState(24);
+  const [metaEscolhida, setMetaEscolhida] = React.useState(12);
   const [abertoTodo, setAbertoTodo] = React.useState(false);
   const anoNovo = anoDoDesafio();
   const hoje = hojeMundo();
@@ -495,7 +495,7 @@ function DesafioMundo({ M, onAbrir, onPais }) {
               background: metaEscolhida === m.meta ? T.terra : 'transparent', boxShadow: `inset 0 0 0 2.5px ${T.cream}` }}/>
             <span style={{ flex: 1 }}>
               <span style={{ display: 'block', fontFamily: T.serif, fontSize: 15, color: T.ink }}>
-                {m.t}{m.meta === 24 ? ' · minha sugestão' : ''}
+                {m.t}{m.meta === 12 ? ' · o ritmo que cabe com os outros projetos' : ''}
               </span>
               <span style={{ display: 'block', fontFamily: T.sans, fontSize: 11.5, color: T.muted }}>{m.s}</span>
             </span>
@@ -546,11 +546,13 @@ function DesafioMundo({ M, onAbrir, onPais }) {
         }}>mudar meta</button>
       </div>
       <div style={{ fontFamily: T.serif, fontSize: 21, color: T.ink, margin: '6px 0 2px' }}>
-        {doAno.length} de {desafio.meta} países novos
+        {doAno.length > desafio.meta
+          ? `${doAno.length} países novos · meta de ${desafio.meta} cumprida ✦`
+          : `${doAno.length} de ${desafio.meta} países novos`}
       </div>
       <div style={{ fontFamily: T.sans, fontSize: 11.5, color: T.muted }}>
         {anoCorre
-          ? `Em ${MESES_LONGOS_MUNDO[idxMes].toLowerCase()}: ${doMes.length} de ${vagas[idxMes]} ${vagas[idxMes] === 1 ? 'país' : 'países'}${doMes.length >= vagas[idxMes] ? ' ✦ mês cumprido' : ''}`
+          ? `Em ${MESES_LONGOS_MUNDO[idxMes].toLowerCase()}: ${doMes.length} ${doMes.length === 1 ? 'país novo' : 'países novos'} (meta: ${vagas[idxMes]})${doMes.length >= vagas[idxMes] ? ' ✦ mês cumprido' : ''}`
           : `Começa em janeiro de ${desafio.ano} — o roteiro já está pronto.`}
       </div>
       <div style={{ height: 6, background: T.parchment, borderRadius: 3, margin: '10px 0 6px', overflow: 'hidden' }}>
@@ -566,6 +568,12 @@ function DesafioMundo({ M, onAbrir, onPais }) {
           <div key={chave} style={{ marginTop: 10 }}>
             <div style={{ fontFamily: T.serif, fontSize: 14.5, color: atual ? T.terra : T.ink, fontWeight: atual ? 600 : 400 }}>
               {MESES_LONGOS_MUNDO[mi]}{atual ? ' · este mês' : ''}
+              {(() => {
+                const nm = doAno.filter(c => c.primeiro.dia.startsWith(chave)).map(c => c.pais.nome);
+                return nm.length >= (vagas[mi] || 1)
+                  ? <span style={{ fontFamily: T.sans, fontSize: 10.5, color: T.terra, fontWeight: 700, marginLeft: 8 }}>✦ cumprido: {nm.join(', ')}</span>
+                  : null;
+              })()}
             </div>
             {itens.length === 0 && (
               <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12.5, color: T.brown, marginTop: 4 }}>
