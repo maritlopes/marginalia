@@ -56,7 +56,7 @@
     if (typeof window.__rerender === 'function') window.__rerender();
   }
   // o que importa comparar entre o estado local e o mesclado (ignora carimbos do estado)
-  const essencial = (st) => { try { return JSON.stringify([st.books, st.notes, st.readingLog, st.ficou, st.challenges, st.progress, st.ecos, st.dailyGoal, st.clubeAjustes, st.joinedGrupos, st.joinedDesafios]); } catch (e) { return String(Math.random()); } };
+  const essencial = (st) => { try { return JSON.stringify([st.books, st.notes, st.readingLog, st.ficou, st.challenges, st.progress, st.ecos, st.dailyGoal, st.clubeAjustes, st.joinedGrupos, st.joinedDesafios, st.mundoDesafio]); } catch (e) { return String(Math.random()); } };
 
   // ENVIO SEGURO: antes de subir, puxa a nuvem e mescla. Assim um aparelho que ficou dias
   // aberto em segundo plano nunca sobe um estado velho por cima do que outro aparelho gravou.
