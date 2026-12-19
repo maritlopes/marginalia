@@ -62,6 +62,16 @@ e confirme antes de mexer no banco de produção.
   grupo (toque abre ligações, "até agora" se houver e onde aparece); enredo mostra a sinopse.
 - Sem spoiler é responsabilidade do projeto; o app só mostra o que chegou.
 
+## O Mundo em Livros (globo dos países lidos)
+- Projeto contínuo e PESSOAL (decisão dela, 19/12/2026): cada livro lido acende o país do AUTOR ("a voz de quem escreve",
+  não onde a história se passa). Tela `ScreenMundo` (`mundo.jsx`, rota `mundo`), aberta pelo portal na Home e pelo cartão na Biblioteca.
+- País do livro: `book.country` (campo "País do autor" em Editar livro) vence; senão o dicionário `AUTOR_PAIS`
+  (`lib/mundo-paises.jsx`); senão o país do Nobel. Autor novo sem país → aparece em "Sem país" na tela; acrescentar no dicionário.
+- 195 países (ONU + Vaticano + Palestina) com continente em `MUNDO_PAISES`; Taiwan e Kosovo acendem mas não contam.
+  Mapa `world-atlas` 50m (d3-geo + topojson-client), baixado só ao abrir a tela.
+- "Próxima fronteira": livros que ela JÁ TEM (owned) de países ainda não acesos, ordenados por estante, tradições que mais leu
+  (peso da nota), continente novo e Nobel.
+
 ## Decisões de texto
 - **Círculos** (não "Grupos"); "clube" só para a Marginália; **a** Marginália; linguagem **neutra**.
 - Convite da Maratona Nobel **adormecido** até `2027-07-01` (`MARATONA_CONVITE` em `screens.jsx` e

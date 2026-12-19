@@ -4,6 +4,7 @@
 import './globals-setup.js';
 import '../lib/sources.jsx';
 import '../lib/storage.jsx';
+import '../lib/mundo-paises.jsx';
 import '../lib/i18n.jsx';
 import '../lib/share.jsx';
 import '../tokens.jsx';
@@ -11,5 +12,6 @@ import '../data.jsx';
 import '../frames/ios-frame.jsx';
 import '../home-variants.jsx';
 import '../screens.jsx';
+import '../mundo.jsx';
 import '../lib/cloud.jsx';
 import './app-main.jsx';

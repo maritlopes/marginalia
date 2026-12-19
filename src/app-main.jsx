@@ -246,6 +246,7 @@ function MarginaliaApp() {
       case 'desafios':  return <ScreenMetas onNav={setRoute}/>;
       case 'grupos':    return <ScreenGruposCloud onNav={setRoute}/>;
       case 'foco':      return <ScreenFoco onNav={setRoute}/>;
+      case 'mundo':     return (typeof ScreenMundo !== 'undefined') ? <ScreenMundo onNav={setRoute}/> : <HomeComp onNav={setRoute}/>;
       default:          return <HomeComp onNav={setRoute}/>;
     }
   })();
@@ -256,7 +257,7 @@ function MarginaliaApp() {
 
   // mapa rota → tab ativa no tab bar
   const tabForRoute = {
-    library: 'library', book: 'library', acervo: 'library', retrospectiva: 'library',
+    library: 'library', book: 'library', acervo: 'library', retrospectiva: 'library', mundo: 'library',
     desafios: 'desafios', metas: 'desafios',
     grupos: 'grupos',
   };
