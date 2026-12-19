@@ -369,6 +369,16 @@ const MG = {
     if (!g || (!g.pages && !g.minutes)) return null;
     return { pages: parseInt(g.pages, 10) || 0, minutes: parseInt(g.minutes, 10) || 0 };
   },
+  // O MUNDO EM LIVROS — desafio do ano: { ano, meta, roteiro: { 'AAAA-MM': [{ pais, bookId }] }, criadoEm }
+  getMundoDesafio() { return load().mundoDesafio || null; },
+  setMundoDesafio(d) {
+    const s = load();
+    s.mundoDesafio = d || null;
+    s._carimbos = { ...(s._carimbos || {}), mundoDesafio: new Date().toISOString() }; // o sync escolhe a versão mais recente DESTA chave
+    save(s);
+    if (typeof window.__rerender === 'function') window.__rerender();
+    return s.mundoDesafio;
+  },
   setDailyGoal(goal) {
     const s = load();
     const pages = goal ? Math.max(0, parseInt(goal.pages, 10) || 0) : 0;

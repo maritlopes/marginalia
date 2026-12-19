@@ -41,10 +41,14 @@ async function carregarMundo() {
 function mundoLido(b) {
   return b.status === 'read' || (((typeof window.bookMark === 'function') ? window.bookMark(b) : b.mark) === 'read');
 }
-// dia do término (AAAA-MM-DD), ou só o ano (readIn), ou null
+// A MESMA regra da Retrospectiva (retroDateOf): o fim da leitura; sem fim, o
+// início (ex.: A Cabeça do Santo, começado em 1º/abr, cai em abril nos dois);
+// sem nenhum, só o ano (readIn); sem nada, null ("antes dos registros").
 function mundoDiaDe(b) {
   const fim = String(b.finishedAt || '').slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(fim)) return fim;
+  const ini = window.diaLocal ? window.diaLocal(b.startedAt || b.readingSince) : String(b.startedAt || '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ini)) return ini;
   if (b.readIn && parseInt(b.readIn, 10)) return String(parseInt(b.readIn, 10)) + '-00-00';
   return null;
 }
@@ -59,21 +63,21 @@ function mundoDataBonita(dia) {
 // Tradições literárias — servem para "o que combina com você": quem leu
 // muito (e bem avaliado) de uma tradição recebe primeiro os países vizinhos dela.
 const TRADICOES = {
-  'lusófona': ['Brasil', 'Portugal', 'Angola', 'Moçambique', 'Cabo Verde', 'Guiné-Bissau', 'São Tomé e Príncipe', 'Timor-Leste'],
-  'hispano-americana': ['Argentina', 'Chile', 'Uruguai', 'Paraguai', 'Bolívia', 'Peru', 'Equador', 'Colômbia', 'Venezuela', 'México', 'Cuba',
+  'de língua portuguesa': ['Brasil', 'Portugal', 'Angola', 'Moçambique', 'Cabo Verde', 'Guiné-Bissau', 'São Tomé e Príncipe', 'Timor-Leste'],
+  'de língua espanhola': ['Argentina', 'Chile', 'Uruguai', 'Paraguai', 'Bolívia', 'Peru', 'Equador', 'Colômbia', 'Venezuela', 'México', 'Cuba',
     'República Dominicana', 'Guatemala', 'Honduras', 'El Salvador', 'Nicarágua', 'Costa Rica', 'Panamá', 'Espanha'],
-  'francófona': ['França', 'Bélgica', 'Suíça', 'Luxemburgo', 'Mônaco', 'Haiti', 'Senegal', 'Mali', 'Costa do Marfim', 'Argélia', 'Marrocos',
+  'de língua francesa': ['França', 'Bélgica', 'Suíça', 'Luxemburgo', 'Mônaco', 'Haiti', 'Senegal', 'Mali', 'Costa do Marfim', 'Argélia', 'Marrocos',
     'Tunísia', 'Camarões', 'Congo', 'República Democrática do Congo', 'Ruanda', 'Burundi', 'Guiné', 'Benin', 'Togo', 'Burkina Faso', 'Níger',
     'Madagascar', 'Líbano', 'Gabão', 'Chade', 'Djibuti', 'Maurício'],
   'de língua inglesa': ['Reino Unido', 'Irlanda', 'Estados Unidos', 'Canadá', 'Austrália', 'Nova Zelândia', 'Jamaica', 'Antígua e Barbuda',
     'Trinidad e Tobago', 'Barbados', 'Santa Lúcia', 'Bahamas', 'Guiana'],
-  'africana de língua inglesa': ['Nigéria', 'Gana', 'Quênia', 'Uganda', 'Tanzânia', 'Zimbábue', 'Zâmbia', 'Malaui', 'África do Sul', 'Botsuana',
+  'africanos de língua inglesa': ['Nigéria', 'Gana', 'Quênia', 'Uganda', 'Tanzânia', 'Zimbábue', 'Zâmbia', 'Malaui', 'África do Sul', 'Botsuana',
     'Serra Leoa', 'Libéria', 'Gâmbia', 'Somália', 'Etiópia', 'Sudão', 'Sudão do Sul', 'Eritreia', 'Namíbia', 'Lesoto', 'Essuatíni'],
-  'russa e eslava': ['Rússia', 'Ucrânia', 'Belarus', 'Polônia', 'Tchéquia', 'Eslováquia', 'Bulgária', 'Sérvia', 'Croácia', 'Bósnia e Herzegovina',
+  'russos e do Leste Europeu': ['Rússia', 'Ucrânia', 'Belarus', 'Polônia', 'Tchéquia', 'Eslováquia', 'Bulgária', 'Sérvia', 'Croácia', 'Bósnia e Herzegovina',
     'Eslovênia', 'Macedônia do Norte', 'Montenegro', 'Cazaquistão', 'Geórgia', 'Armênia', 'Moldávia', 'Romênia', 'Hungria', 'Albânia', 'Lituânia', 'Letônia', 'Estônia'],
   'de língua alemã': ['Alemanha', 'Áustria', 'Suíça', 'Liechtenstein', 'Luxemburgo', 'Países Baixos'],
-  'nórdica': ['Suécia', 'Noruega', 'Dinamarca', 'Islândia', 'Finlândia'],
-  'mediterrânea': ['Itália', 'Grécia', 'Malta', 'Chipre', 'Turquia', 'San Marino', 'Vaticano', 'Espanha', 'Portugal'],
+  'nórdicos': ['Suécia', 'Noruega', 'Dinamarca', 'Islândia', 'Finlândia'],
+  'do Mediterrâneo': ['Itália', 'Grécia', 'Malta', 'Chipre', 'Turquia', 'San Marino', 'Vaticano', 'Espanha', 'Portugal'],
   'do Oriente Médio': ['Israel', 'Palestina', 'Líbano', 'Síria', 'Iraque', 'Irã', 'Jordânia', 'Egito', 'Arábia Saudita', 'Iêmen', 'Turquia', 'Líbia',
     'Kuwait', 'Omã', 'Catar', 'Bahrein', 'Emirados Árabes Unidos', 'Afeganistão'],
   'do Leste Asiático': ['Japão', 'China', 'Coreia do Sul', 'Coreia do Norte', 'Taiwan', 'Mongólia', 'Vietnã'],
@@ -107,8 +111,23 @@ function calcularMundo(books) {
   });
   Object.values(porPais).forEach(r => {
     r.livros.sort((x, y) => String(x.dia || '').localeCompare(String(y.dia || '')));
-    // o país foi conquistado no PRIMEIRO livro com data; sem nenhuma data, "antes dos registros"
-    r.primeiro = r.livros.find(l => l.dia) || r.livros[0];
+    // a ordem já põe os sem data na frente: se ela leu algo de lá ANTES dos registros,
+    // o país já era dela ("antes dos registros"); senão, vale o primeiro livro com data
+    r.primeiro = r.livros[0];
+  });
+  // A VIAGEM: todos os livros lidos, na ordem da leitura — com chegadas e voltas.
+  // tipo: 'antes' (sem data) · 'novo' (primeira vez no país) · 'fica' (mesmo país da parada
+  // anterior) · 'volta' (já tinha estado lá)
+  const paradas = [];
+  Object.values(porPais).forEach(r => r.livros.forEach(l => paradas.push({ b: l.b, dia: l.dia, pais: r.pais })));
+  paradas.sort((x, y) => String(x.dia || '').localeCompare(String(y.dia || '')) || x.pais.nome.localeCompare(y.pais.nome, 'pt'));
+  const estive = new Set();
+  let ultimo = null;
+  const viagem = paradas.map(pa => {
+    const tipo = !pa.dia ? 'antes' : !estive.has(pa.pais.id) ? 'novo' : ultimo === pa.pais.id ? 'fica' : 'volta';
+    estive.add(pa.pais.id);
+    if (pa.dia) ultimo = pa.pais.id;
+    return { ...pa, tipo };
   });
   const conquistas = Object.values(porPais).sort((a, b) =>
     String(a.primeiro.dia || '').localeCompare(String(b.primeiro.dia || '')) || a.pais.nome.localeCompare(b.pais.nome, 'pt'));
@@ -141,7 +160,7 @@ function calcularMundo(books) {
     const mark = (typeof window.bookMark === 'function') ? window.bookMark(b) : b.mark;
     if (b.status === 'reading' || b.status === 'paused') { score += 6; motivos.push([6, 'Você já está lendo']); }
     else if (b.status === 'tbr') { score += 4; motivos.push([4, 'Já está na sua estante de leitura']); }
-    else if (mark === 'tbr') { score += 3; motivos.push([3, 'Marcado como "quero ler"']); }
+    else if (mark === 'tbr') { score += 3; motivos.push([3, 'Você marcou "quero ler"']); }
     else score += 1;
     const ts = tradicoesDe(p.nome);
     let melhorT = null, melhorV = 0;
@@ -150,14 +169,14 @@ function calcularMundo(books) {
       const v = Math.min(4, melhorV * 0.7);
       score += v;
       const n = nTrad[melhorT] || 0;
-      motivos.push([v, `Literatura ${melhorT} — você já leu ${n} ${n === 1 ? 'livro' : 'livros'} dela`]);
+      motivos.push([v, `Combina com você: já leu ${n} ${n === 1 ? 'livro' : 'livros'} de autores ${melhorT}`]);
     }
     if (porCont[p.continente] && porCont[p.continente].feitos === 0) {
-      score += 3; motivos.push([3.5, `Abre um continente novo: ${p.continente}`]);
+      score += 3; motivos.push([3.5, `Acende um continente novo: ${p.continente}`]);
     } else if (porCont[p.continente] && porCont[p.continente].feitos <= 2) {
-      score += 1; motivos.push([1, `Pouco explorado: ${p.continente}`]);
+      score += 1; motivos.push([1, `${p.continente}: continente ainda pouco aceso no seu mapa`]);
     }
-    if (b.nobel && nobelLidos >= 3) { score += 1.5; motivos.push([1.5, `Nobel — você já leu ${nobelLidos} laureados`]); }
+    if (b.nobel && nobelLidos >= 3) { score += 1.5; motivos.push([1.5, `Prêmio Nobel (você já leu ${nobelLidos} laureados)`]); }
     candidatos.push({ b, p, score, motivos: motivos.sort((x, y) => y[0] - x[0]).map(m => m[1]) });
   });
   // um livro por país (o melhor), os países mais promissores primeiro
@@ -169,7 +188,7 @@ function calcularMundo(books) {
   });
   const fronteira = Object.values(melhorPorPais).sort((a, b) => b.score - a.score || a.p.nome.localeCompare(b.p.nome, 'pt'));
 
-  return { lidos, porPais, conquistas, contados, porCont, semPais, fronteira };
+  return { lidos, porPais, conquistas, contados, porCont, semPais, fronteira, viagem };
 }
 
 // ── O globo (canvas + d3-geo) ─────────────────────────────────────────
@@ -180,7 +199,7 @@ const COR = {
 };
 function corConquista(n) { return COR.conquista[n >= 5 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0]; }
 
-function GloboMundo({ contagem, selecionado, onSelect, modo, foco, acesos }) {
+function GloboMundo({ contagem, selecionado, onSelect, modo, foco, acesos, rota }) {
   const wrapRef = React.useRef(null);
   const canvasRef = React.useRef(null);
   const [geo, setGeo] = React.useState(_mundoGeo);
@@ -190,7 +209,7 @@ function GloboMundo({ contagem, selecionado, onSelect, modo, foco, acesos }) {
   const parado = React.useRef(0);             // até quando o giro automático espera
   const anim = React.useRef(null);
   const state = React.useRef({});
-  state.current = { contagem, selecionado, modo, acesos };
+  state.current = { contagem, selecionado, modo, acesos, rota };
 
   React.useEffect(() => {
     if (geo) return;
@@ -226,7 +245,8 @@ function GloboMundo({ contagem, selecionado, onSelect, modo, foco, acesos }) {
     const proj = projecao();
     const path = geoPath(proj, ctx);
     const { contagem: cnt, selecionado: sel, acesos: ac } = state.current;
-    const aceso = (id) => id && cnt[id] && (!ac || ac.has(id));
+    const nDe = (id) => !id ? 0 : ac ? (ac.get(id) || 0) : (cnt[id] || 0);   // no Reviver: livros ATÉ ALI
+    const aceso = (id) => nDe(id) > 0;
     // halo (só no globo)
     if (state.current.modo !== 'mapa') {
       const r = largura / 2 - 8;
@@ -239,7 +259,7 @@ function GloboMundo({ contagem, selecionado, onSelect, modo, foco, acesos }) {
     // terras
     geo.feats.forEach(x => {
       ctx.beginPath(); path(x.f);
-      ctx.fillStyle = aceso(x.id) ? corConquista(cnt[x.id]) : COR.terra;
+      ctx.fillStyle = aceso(x.id) ? corConquista(nDe(x.id)) : COR.terra;
       ctx.fill();
     });
     ctx.beginPath(); geo.feats.forEach(x => path(x.f));
@@ -254,9 +274,16 @@ function GloboMundo({ contagem, selecionado, onSelect, modo, foco, acesos }) {
         if (geoDistance(x.centro, [-r[0], -r[1]]) > Math.PI / 2 - 0.02) return;
       }
       ctx.beginPath(); ctx.arc(pt[0], pt[1], 3.2, 0, 2 * Math.PI);
-      ctx.fillStyle = corConquista(cnt[x.id]); ctx.fill();
+      ctx.fillStyle = corConquista(nDe(x.id)); ctx.fill();
       ctx.strokeStyle = 'rgba(247,241,228,0.7)'; ctx.lineWidth = 0.8; ctx.stroke();
     });
+    // a rota da viagem: arco do país anterior até o atual
+    const rt = state.current.rota;
+    if (rt && geo.porId[rt.de] && geo.porId[rt.para] && rt.de !== rt.para) {
+      ctx.beginPath();
+      path({ type: 'LineString', coordinates: [geo.porId[rt.de].centro, geo.porId[rt.para].centro] });
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(247,241,228,0.85)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]);
+    }
     // selecionado
     if (sel && geo.porId[sel]) {
       ctx.beginPath(); geo.feats.filter(x => x.id === sel).forEach(x => path(x.f));
@@ -387,6 +414,209 @@ function LivroLinha({ b, extra, onClick }) {
   );
 }
 
+// ── DESAFIO DO ANO: países novos por mês, com roteiro ─────────────────
+// Ela lê ~5–6 livros por mês; a ideia (19/12/2026) é que 1 ou 2 deles sejam de
+// países novos. O roteiro é montado UMA vez a partir da Próxima fronteira
+// (livros que ela já tem), variando continentes, e fica guardado (MG.setMundoDesafio)
+// para não se embaralhar a cada livro lido. Conta como feito QUALQUER país novo
+// conquistado no ano (mesmo fora do roteiro); no roteiro, o país ganha ✓.
+const MESES_LONGOS_MUNDO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const METAS_MUNDO = [
+  { meta: 12, t: '12 países', s: '1 país novo por mês' },
+  { meta: 20, t: '20 países', s: '2 por mês em quase todos os meses' },
+  { meta: 24, t: '24 países', s: '2 países novos por mês' },
+];
+function hojeMundo() {          // dia de hoje no fuso do aparelho (AAAA-MM-DD)
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function anoDoDesafio() {
+  const hoje = hojeMundo();
+  const y = parseInt(hoje.slice(0, 4), 10), m = parseInt(hoje.slice(5, 7), 10);
+  return m === 12 ? y + 1 : y;           // em dezembro, já se planeja o ano que vem
+}
+function vagasPorMes(meta) {
+  return MESES_LONGOS_MUNDO.map((_, i) => Math.floor(meta / 12) + (i < meta % 12 ? 1 : 0));
+}
+// escolhe, mês a mês, os melhores da fronteira variando o continente
+function montarRoteiro(ano, meta, fronteira, jaUsados = new Set()) {
+  const fila = fronteira.filter(f => !jaUsados.has(f.p.id));
+  const roteiro = {};
+  let anterior = [];
+  vagasPorMes(meta).forEach((n, i) => {
+    const chave = `${ano}-${String(i + 1).padStart(2, '0')}`;
+    const mes = [];
+    for (let k = 0; k < n && fila.length; k++) {
+      const usados = new Set([...mes, ...anterior].map(x => x.cont));
+      let j = fila.findIndex(f => !usados.has(f.p.continente));
+      if (j === -1) j = 0;
+      const f = fila.splice(j, 1)[0];
+      mes.push({ pais: f.p.id, bookId: f.b.id, cont: f.p.continente });
+    }
+    anterior = mes;
+    roteiro[chave] = mes.map(({ pais, bookId }) => ({ pais, bookId }));
+  });
+  return roteiro;
+}
+
+function DesafioMundo({ M, onAbrir, onPais }) {
+  const desafio = (typeof MG !== 'undefined' && MG.getMundoDesafio) ? MG.getMundoDesafio() : null;
+  const [escolhendo, setEscolhendo] = React.useState(false);
+  const [metaEscolhida, setMetaEscolhida] = React.useState(24);
+  const [abertoTodo, setAbertoTodo] = React.useState(false);
+  const anoNovo = anoDoDesafio();
+  const hoje = hojeMundo();
+  const mesHoje = hoje.slice(0, 7);
+  const livroPorId = {};
+  (window.BOOKS || []).forEach(b => { if (b && b.id) livroPorId[b.id] = b; });
+
+  const criar = (meta) => {
+    MG.setMundoDesafio({ ano: anoNovo, meta, roteiro: montarRoteiro(anoNovo, meta, M.fronteira), criadoEm: new Date().toISOString() });
+    setEscolhendo(false);
+  };
+
+  const caixa = { background: T.cream, border: `1px solid ${T.hairline}`, borderRadius: 14, padding: '16px 16px 14px', marginTop: 18 };
+
+  if (!desafio || escolhendo) {
+    return (
+      <div style={caixa}>
+        <div style={kicker}>✦ Desafio {anoNovo}</div>
+        <div style={{ fontFamily: T.serif, fontSize: 21, color: T.ink, margin: '6px 0 4px' }}>Quantos países novos neste ano?</div>
+        <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 13, color: T.brown, lineHeight: 1.45, marginBottom: 12 }}>
+          Dos 5 ou 6 livros do mês, 1 ou 2 de um país onde você ainda não esteve. Eu monto o roteiro mês a mês com livros que você já tem.
+        </div>
+        {METAS_MUNDO.map(m => (
+          <button key={m.meta} onClick={() => setMetaEscolhida(m.meta)} style={{
+            display: 'flex', width: '100%', alignItems: 'center', gap: 12, textAlign: 'left', cursor: 'pointer', marginBottom: 8,
+            padding: '10px 12px', borderRadius: 10, background: metaEscolhida === m.meta ? 'rgba(176,83,58,0.10)' : 'transparent',
+            border: `1px solid ${metaEscolhida === m.meta ? T.terra : T.hairline}`,
+          }}>
+            <span style={{ width: 16, height: 16, borderRadius: '50%', border: `1.5px solid ${T.terra}`, flexShrink: 0,
+              background: metaEscolhida === m.meta ? T.terra : 'transparent', boxShadow: `inset 0 0 0 2.5px ${T.cream}` }}/>
+            <span style={{ flex: 1 }}>
+              <span style={{ display: 'block', fontFamily: T.serif, fontSize: 15, color: T.ink }}>
+                {m.t}{m.meta === 24 ? ' · minha sugestão' : ''}
+              </span>
+              <span style={{ display: 'block', fontFamily: T.sans, fontSize: 11.5, color: T.muted }}>{m.s}</span>
+            </span>
+          </button>
+        ))}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6 }}>
+          <button onClick={() => criar(metaEscolhida)} style={{
+            background: T.ink, color: T.cream, border: 0, borderRadius: 999, padding: '10px 18px', cursor: 'pointer',
+            fontFamily: T.sans, fontSize: 12, fontWeight: 700, letterSpacing: 0.4,
+          }}>Montar meu roteiro de {anoNovo}</button>
+          {desafio && (
+            <button onClick={() => setEscolhendo(false)} style={{ background: 'transparent', border: 0, color: T.muted, fontFamily: T.sans, fontSize: 12, cursor: 'pointer' }}>Cancelar</button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // países conquistados NO ANO do desafio (primeiro livro lido com data daquele ano)
+  const doAno = M.conquistas.filter(c => !c.pais.extra && c.primeiro.dia && c.primeiro.dia.startsWith(String(desafio.ano)));
+  const feitosIds = new Set(doAno.map(c => c.pais.id));
+  const conquistadoIds = new Set(M.conquistas.map(c => c.pais.id));
+  const doMes = doAno.filter(c => c.primeiro.dia.startsWith(mesHoje));
+  const vagas = vagasPorMes(desafio.meta);
+  const idxMes = parseInt(mesHoje.slice(5, 7), 10) - 1;
+  const anoCorre = mesHoje.startsWith(String(desafio.ano));
+  const pct = Math.min(100, (doAno.length / desafio.meta) * 100);
+  const chaves = Object.keys(desafio.roteiro || {}).sort();
+  // por padrão: o mês corrente e o próximo (ou os dois primeiros, antes do ano começar)
+  const visiveis = abertoTodo ? chaves
+    : chaves.filter(k => anoCorre ? (k >= mesHoje) : true).slice(0, 2);
+
+  const trocar = (chave, i) => {
+    const r = JSON.parse(JSON.stringify(desafio.roteiro));
+    const usados = new Set(Object.values(r).flat().map(x => x.pais));
+    const novo = M.fronteira.find(f => !usados.has(f.p.id));
+    if (!novo) { window.alert('Não há outro país na sua biblioteca para trocar — todos já estão no roteiro.'); return; }
+    r[chave][i] = { pais: novo.p.id, bookId: novo.b.id };
+    MG.setMundoDesafio({ ...desafio, roteiro: r });
+  };
+
+  return (
+    <div style={caixa}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <div style={kicker}>✦ Desafio {desafio.ano}</div>
+        <button onClick={() => { setMetaEscolhida(desafio.meta); setEscolhendo(true); }} style={{
+          background: 'transparent', border: 0, color: T.muted, fontFamily: T.sans, fontSize: 11, cursor: 'pointer', padding: 0,
+        }}>mudar meta</button>
+      </div>
+      <div style={{ fontFamily: T.serif, fontSize: 21, color: T.ink, margin: '6px 0 2px' }}>
+        {doAno.length} de {desafio.meta} países novos
+      </div>
+      <div style={{ fontFamily: T.sans, fontSize: 11.5, color: T.muted }}>
+        {anoCorre
+          ? `Em ${MESES_LONGOS_MUNDO[idxMes].toLowerCase()}: ${doMes.length} de ${vagas[idxMes]} ${vagas[idxMes] === 1 ? 'país' : 'países'}${doMes.length >= vagas[idxMes] ? ' ✦ mês cumprido' : ''}`
+          : `Começa em janeiro de ${desafio.ano} — o roteiro já está pronto.`}
+      </div>
+      <div style={{ height: 6, background: T.parchment, borderRadius: 3, margin: '10px 0 6px', overflow: 'hidden' }}>
+        <div style={{ width: `${pct}%`, height: '100%', background: T.terra, borderRadius: 3 }}/>
+      </div>
+
+      <div style={{ ...kicker, color: T.olive, marginTop: 14 }}>Roteiro</div>
+      {visiveis.map(chave => {
+        const mi = parseInt(chave.slice(5, 7), 10) - 1;
+        const itens = desafio.roteiro[chave] || [];
+        const atual = chave === mesHoje;
+        return (
+          <div key={chave} style={{ marginTop: 10 }}>
+            <div style={{ fontFamily: T.serif, fontSize: 14.5, color: atual ? T.terra : T.ink, fontWeight: atual ? 600 : 400 }}>
+              {MESES_LONGOS_MUNDO[mi]}{atual ? ' · este mês' : ''}
+            </div>
+            {itens.length === 0 && (
+              <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12.5, color: T.brown, marginTop: 4 }}>
+                Livre — escolha um país novo fora da sua biblioteca.
+              </div>
+            )}
+            {itens.map((it, i) => {
+              const pais = window.mundoPaisPorId(it.pais);
+              const b = livroPorId[it.bookId];
+              const feito = feitosIds.has(it.pais) || conquistadoIds.has(it.pais);
+              return (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: `1px solid ${T.hairlineSoft}`, padding: '8px 0', marginTop: i ? 0 : 6 }}>
+                  <button onClick={() => onPais(it.pais)} style={{
+                    width: 26, height: 26, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
+                    border: `1.5px solid ${feito ? T.terra : T.hairline}`, background: feito ? T.terra : 'transparent',
+                    color: T.cream, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0,
+                  }} aria-label={pais ? `Ver ${pais.nome} no globo` : 'Ver no globo'}>{feito ? '✓' : ''}</button>
+                  <button onClick={() => b && onAbrir(b)} style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'transparent', border: 0, padding: 0, cursor: b ? 'pointer' : 'default' }}>
+                    <span style={{ display: 'block', fontFamily: T.sans, fontSize: 10, letterSpacing: 1.1, textTransform: 'uppercase', color: T.olive, fontWeight: 700 }}>
+                      {pais ? pais.nome : '—'} <span style={{ color: T.muted, fontWeight: 500 }}>· {pais ? pais.continente : ''}</span>
+                    </span>
+                    <span style={{ display: 'block', fontFamily: T.serif, fontSize: 14, color: T.ink, lineHeight: 1.25, textDecoration: feito ? 'line-through' : 'none', textDecorationColor: 'rgba(42,38,32,0.35)' }}>
+                      {b ? b.title : 'livro fora da biblioteca'}
+                    </span>
+                    {b && <span style={{ display: 'block', fontFamily: T.serif, fontStyle: 'italic', fontSize: 12, color: T.brown }}>{String(b.author || '').split('·')[0].trim()}</span>}
+                  </button>
+                  {!feito && (
+                    <button onClick={() => trocar(chave, i)} style={{
+                      background: 'transparent', border: `1px solid ${T.hairline}`, borderRadius: 999, padding: '4px 10px',
+                      fontFamily: T.sans, fontSize: 10.5, color: T.brown, cursor: 'pointer', flexShrink: 0,
+                    }}>trocar</button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+      <button onClick={() => setAbertoTodo(v => !v)} style={{
+        marginTop: 12, background: 'transparent', border: 0, color: T.terra, fontFamily: T.sans, fontSize: 12, fontWeight: 700,
+        letterSpacing: 0.4, cursor: 'pointer', padding: 0,
+      }}>{abertoTodo ? 'Mostrar só os próximos meses' : `Ver o roteiro do ano inteiro →`}</button>
+      {doAno.filter(c => !Object.values(desafio.roteiro || {}).flat().some(x => x.pais === c.pais.id)).length > 0 && (
+        <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12, color: T.brown, marginTop: 10, lineHeight: 1.45 }}>
+          Fora do roteiro, também contam: {doAno.filter(c => !Object.values(desafio.roteiro || {}).flat().some(x => x.pais === c.pais.id)).map(c => c.pais.nome).join(', ')}.
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ScreenMundo({ onNav = () => {} }) {
   const books = window.BOOKS || [];
   const M = React.useMemo(() => calcularMundo(books), [books]);
@@ -394,7 +624,9 @@ function ScreenMundo({ onNav = () => {} }) {
   const [sel, setSel] = React.useState(null);
   const [foco, setFoco] = React.useState(null);
   const [acesos, setAcesos] = React.useState(null);    // durante o "Reviver": só os já conquistados
-  const [reviverAte, setReviverAte] = React.useState(null);
+  const [reviverAte, setReviverAte] = React.useState(null);   // parada atual da viagem (objeto)
+  const [rota, setRota] = React.useState(null);
+  const [verMeses, setVerMeses] = React.useState(4);
   const [verTodas, setVerTodas] = React.useState(false);
   const [verFronteira, setVerFronteira] = React.useState(6);
   const timer = React.useRef(null);
@@ -408,26 +640,36 @@ function ScreenMundo({ onNav = () => {} }) {
   const editar = (b) => { if (typeof window.__editBook === 'function') window.__editBook(b); };
   const escolher = (id) => { setSel(id); if (id) setFoco({ id, t: Date.now() }); };
 
-  // REVIVER: acende as conquistas uma a uma, voando até cada país
-  const parar = () => { clearTimeout(timer.current); timer.current = null; setAcesos(null); setReviverAte(null); };
+  // REVIVER A VIAGEM: livro a livro, na ordem da leitura — chega, fica, vai, volta.
+  // Os lidos sem data acendem juntos no começo ("antes dos registros").
+  const parar = () => { clearTimeout(timer.current); timer.current = null; setAcesos(null); setReviverAte(null); setRota(null); };
   const reviver = () => {
     if (timer.current) { parar(); return; }
-    const lista = M.conquistas;
-    if (!lista.length) return;
-    let i = 0;
-    const set = new Set();
+    const antes = M.viagem.filter(v => v.tipo === 'antes');
+    const datadas = M.viagem.filter(v => v.tipo !== 'antes');
+    if (!M.viagem.length) return;
+    const n = new Map();
+    const somar = (v) => n.set(v.pais.id, (n.get(v.pais.id) || 0) + 1);
     setSel(null);
+    let i = 0, anterior = null;
     const passo = () => {
-      if (i >= lista.length) { timer.current = setTimeout(parar, 2200); return; }
-      const c = lista[i];
-      set.add(c.pais.id);
-      setAcesos(new Set(set));
-      setReviverAte(i);
-      setFoco({ id: c.pais.id, t: Date.now(), rapido: true });
+      if (i >= datadas.length) { timer.current = setTimeout(parar, 2600); return; }
+      const v = datadas[i];
+      somar(v);
+      setAcesos(new Map(n));
+      setRota(anterior ? { de: anterior, para: v.pais.id } : null);
+      setReviverAte({ ...v, numero: i + 1, total: datadas.length });
+      setFoco({ id: v.pais.id, t: Date.now(), rapido: true });
+      anterior = v.pais.id;
       i++;
-      timer.current = setTimeout(passo, 1300);
+      timer.current = setTimeout(passo, v.tipo === 'fica' ? 1000 : 1500);
     };
-    passo();
+    if (antes.length) {
+      antes.forEach(somar);
+      setAcesos(new Map(n));
+      setReviverAte({ tipo: 'antes', paises: new Set(antes.map(v => v.pais.id)).size, livros: antes.length });
+      timer.current = setTimeout(passo, 2200);
+    } else passo();
   };
   React.useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -436,7 +678,7 @@ function ScreenMundo({ onNav = () => {} }) {
   const selFronteira = sel && !selReg ? M.fronteira.find(f => f.p.id === sel) : null;
   const marcoAtual = MARCOS.filter(m => nPaises >= m.n).pop();
   const proximoMarco = MARCOS.find(m => nPaises < m.n);
-  const emReviver = reviverAte !== null ? M.conquistas[reviverAte] : null;
+  const emReviver = reviverAte;
 
   return (
     <div style={{ width: '100%', height: '100%', background: T.bone, overflow: 'auto', paddingBottom: 120 }}>
@@ -477,13 +719,32 @@ function ScreenMundo({ onNav = () => {} }) {
               ))}
             </div>
           </div>
-          <GloboMundo contagem={contagem} selecionado={sel} onSelect={escolher} modo={modo} foco={foco} acesos={acesos}/>
+          <GloboMundo contagem={contagem} selecionado={emReviver && emReviver.pais ? emReviver.pais.id : sel} onSelect={escolher}
+            modo={modo} foco={foco} acesos={acesos} rota={rota}/>
           {emReviver ? (
-            <div style={{ textAlign: 'center', color: T.cream, fontFamily: T.serif, marginTop: 10, minHeight: 44 }}>
-              <div style={{ fontSize: 18 }}>{emReviver.pais.nome}</div>
-              <div style={{ fontStyle: 'italic', fontSize: 12.5, color: 'rgba(247,241,228,0.7)' }}>
-                {mundoDataBonita(emReviver.primeiro.dia)} · {emReviver.primeiro.b.title}
-              </div>
+            <div style={{ textAlign: 'center', color: T.cream, fontFamily: T.serif, marginTop: 10, minHeight: 62 }}>
+              {emReviver.tipo === 'antes' ? (
+                <>
+                  <div style={{ fontSize: 18 }}>Antes dos registros</div>
+                  <div style={{ fontStyle: 'italic', fontSize: 12.5, color: 'rgba(247,241,228,0.7)' }}>
+                    {emReviver.paises} {emReviver.paises === 1 ? 'país' : 'países'} já visitados · {emReviver.livros} livros sem data
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ fontFamily: T.sans, fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase', fontWeight: 700,
+                    color: emReviver.tipo === 'novo' ? COR.conquista[3] : 'rgba(247,241,228,0.6)' }}>
+                    {emReviver.tipo === 'novo' ? '✦ Chegada' : emReviver.tipo === 'volta' ? 'De volta' : 'Ainda aqui'}
+                  </div>
+                  <div style={{ fontSize: 19, marginTop: 2 }}>{emReviver.pais.nome}</div>
+                  <div style={{ fontStyle: 'italic', fontSize: 12.5, color: 'rgba(247,241,228,0.7)' }}>
+                    {mundoDataBonita(emReviver.dia)} · {emReviver.b.title}
+                  </div>
+                  <div style={{ fontFamily: T.mono, fontSize: 10, color: 'rgba(247,241,228,0.4)', marginTop: 3 }}>
+                    parada {emReviver.numero} de {emReviver.total}
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div style={{ display: 'flex', justifyContent: 'center', gap: 14, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
@@ -495,7 +756,7 @@ function ScreenMundo({ onNav = () => {} }) {
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
-            <button onClick={reviver} disabled={!M.conquistas.length} style={{
+            <button onClick={reviver} disabled={!M.viagem.length} style={{
               border: `1px solid rgba(247,241,228,0.3)`, background: 'transparent', color: T.cream, borderRadius: 999,
               padding: '8px 16px', fontFamily: T.sans, fontSize: 11.5, fontWeight: 600, letterSpacing: 0.4, cursor: 'pointer',
             }}>{reviverAte !== null ? '■ Parar' : '▶ Reviver a viagem'}</button>
@@ -534,6 +795,9 @@ function ScreenMundo({ onNav = () => {} }) {
             </div>
           </div>
         )}
+
+        {/* DESAFIO DO ANO */}
+        {typeof MG !== 'undefined' && MG.getMundoDesafio && <DesafioMundo M={M} onAbrir={abrir} onPais={escolher}/>}
 
         {/* CONTINENTES */}
         <MundoSecao titulo="Por continente">
@@ -595,6 +859,58 @@ function ScreenMundo({ onNav = () => {} }) {
             }}>Ver mais fronteiras ({M.fronteira.length - verFronteira}) →</button>
           )}
         </MundoSecao>
+
+        {/* DIÁRIO DE VIAGEM — mês a mês, com chegadas e voltas */}
+        {M.viagem.some(v => v.dia) && (() => {
+          const grupos = [];       // [{ chave, titulo, paradas }]
+          M.viagem.filter(v => v.dia).forEach(v => {
+            const y = v.dia.slice(0, 4), m = parseInt(v.dia.slice(5, 7), 10);
+            const chave = m ? v.dia.slice(0, 7) : y + '-00';
+            let g = grupos.find(x => x.chave === chave);
+            if (!g) { g = { chave, titulo: m ? `${MESES_LONGOS_MUNDO[m - 1]} ${y}` : `${y} · sem mês registrado`, paradas: [] }; grupos.push(g); }
+            g.paradas.push(v);
+          });
+          grupos.reverse();        // o mais recente em cima
+          return (
+            <MundoSecao titulo="Diário de viagem" sub="Por onde você andou em cada mês — as chegadas a países novos e as voltas aos que você já conhecia.">
+              {grupos.slice(0, verMeses).map(g => {
+                const paises = [...new Set(g.paradas.map(v => v.pais.id))];
+                const novos = g.paradas.filter(v => v.tipo === 'novo').length;
+                return (
+                  <div key={g.chave} style={{ borderTop: `1px solid ${T.hairlineSoft}`, padding: '12px 0 6px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+                      <span style={{ fontFamily: T.serif, fontSize: 16, color: T.ink }}>{g.titulo}</span>
+                      <span style={{ fontFamily: T.sans, fontSize: 11, color: T.muted, flexShrink: 0 }}>
+                        {paises.length} {paises.length === 1 ? 'país' : 'países'}{novos ? ` · ${novos} ${novos === 1 ? 'novo' : 'novos'}` : ''}
+                      </span>
+                    </div>
+                    {g.paradas.map((v, i) => (
+                      <button key={v.b.id + i} onClick={() => escolher(v.pais.id)} style={{
+                        display: 'flex', gap: 10, width: '100%', textAlign: 'left', background: 'transparent', border: 0,
+                        padding: '6px 0', cursor: 'pointer', alignItems: 'baseline',
+                      }}>
+                        <span style={{ width: 78, flexShrink: 0, whiteSpace: 'nowrap', fontFamily: T.sans, fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase', fontWeight: 700,
+                          color: v.tipo === 'novo' ? T.terra : T.muted }}>
+                          {v.tipo === 'novo' ? '✦ chegada' : v.tipo === 'volta' ? 'de volta' : 'ainda lá'}
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ fontFamily: T.serif, fontSize: 14.5, color: T.ink }}>{v.pais.nome}</span>
+                          <span style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12.5, color: T.brown }}> · {v.b.title}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+              {grupos.length > verMeses && (
+                <button onClick={() => setVerMeses(v => v + 6)} style={{
+                  marginTop: 6, background: 'transparent', border: 0, color: T.terra, fontFamily: T.sans, fontSize: 12, fontWeight: 700,
+                  letterSpacing: 0.4, cursor: 'pointer', padding: 0,
+                }}>Ver os meses anteriores →</button>
+              )}
+            </MundoSecao>
+          );
+        })()}
 
         {/* LINHA DAS CONQUISTAS */}
         <MundoSecao titulo="Linha das conquistas" sub="O primeiro livro de cada país, na ordem em que você chegou lá.">

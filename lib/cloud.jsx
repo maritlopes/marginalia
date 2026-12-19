@@ -144,7 +144,7 @@
     // senão marcar uma página num aparelho desfazia a meta mudada no outro
     const carA = localS._carimbos || {}, carB = cloudS._carimbos || {};
     const porCarimbo = {};
-    for (const k of ['dailyGoal', 'clubeAjustes', 'joinedGrupos', 'joinedDesafios']) {
+    for (const k of ['dailyGoal', 'clubeAjustes', 'joinedGrupos', 'joinedDesafios', 'mundoDesafio']) {
       const a = carA[k] || '', b = carB[k] || '';
       if (!a && !b) continue;                       // sem carimbo nos dois: comportamento antigo
       const src = a >= b ? localS : cloudS;
