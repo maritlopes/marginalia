@@ -292,6 +292,7 @@ function ScreenBookDetail({ book = null, onNav = () => {}, onOpenSummary = () =>
                 {b.author}{b.nobel && <NobelMark nobel={b.nobel} size={14}/>}
               </div>
             </div>
+            {!isDemo && typeof window.paisDoLivro === 'function' && <PaisDoLivroLinha b={b} onEdit={openEditor}/>}
             <div style={{ display: 'flex', gap: 14, fontSize: 10, color: T.muted, letterSpacing: 0.4, flexWrap: 'wrap' }}>
               <div><span style={{ color: T.ink, fontWeight: 600 }}>{b.pages || '—'}</span> pág</div>
               {isDemo
@@ -6730,6 +6731,8 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
       publisher: publisher.trim() || null,
       country: (country.trim() && typeof window.mundoPais === 'function' && window.mundoPais(country))
         ? window.mundoPais(country).nome : (country.trim() || null),
+      // continua automático só se ela não mexeu no país que o app tinha posto
+      countryAuto: !!(book?.countryAuto && country.trim() === (book?.country || '')),
       year: year.toString().trim() || null,
       pages: pagesNum,
       currentPage: cpClamped,
@@ -6995,6 +6998,32 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
           }}>Apagar livro da biblioteca</button>
         )}
       </div>
+    </div>
+  );
+}
+
+// País do livro na ficha (abaixo do autor). Sem país gravado mas conhecido pelo autor →
+// grava agora (o livro "passou por aqui"); desconhecido → convite para marcar.
+function PaisDoLivroLinha({ b, onEdit }) {
+  const p = window.paisDoLivro(b);
+  React.useEffect(() => {
+    if (b && b.id && !b.country && p && typeof MG !== 'undefined' && MG.updateBook) MG.updateBook(b.id, {});
+  }, [b && b.id, b && b.country, p && p.id]);
+  if (!p) {
+    return (
+      <button onClick={onEdit} style={{
+        display: 'inline-flex', alignItems: 'center', gap: 6, margin: '-6px 0 12px', padding: '5px 10px', borderRadius: 999,
+        border: `1px dashed ${T.terra}`, background: 'rgba(176,83,58,0.06)', color: T.terra, cursor: 'pointer',
+        fontFamily: T.sans, fontSize: 11, fontWeight: 600,
+      }}>
+        <Icon name="globe" size={13} color={T.terra}/> Marcar o país do autor
+      </button>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '-6px 0 12px', fontFamily: T.sans, fontSize: 11, color: T.muted }}>
+      <Icon name="globe" size={13} color={T.terra}/>
+      <span><span style={{ color: T.ink, fontWeight: 600 }}>{p.nome}</span> · {p.continente}</span>
     </div>
   );
 }

@@ -89,6 +89,21 @@ function enrichNobel(book) {
   return nobel ? { ...book, nobel } : book;
 }
 
+// O MUNDO EM LIVROS: o país do autor fica GRAVADO no livro (pedido dela, 19/12/2026 —
+// "sempre que passar por um livro sem essa informação, a gente coloca"). Se o app sabe
+// o país pelo autor (dicionário/Nobel), preenche sozinho e marca countryAuto; o que ela
+// escreve em Editar livro vence e tira o countryAuto. Autor trocado → recalcula o automático.
+function enrichPais(book) {
+  if (!book || book.deleted) return book;
+  if (book.country && !book.countryAuto) return book;
+  const fn = (typeof window !== 'undefined') && window.paisDoAutor;
+  if (!fn) return book;
+  const p = fn(book.author);
+  if (!p) return book.countryAuto ? { ...book, country: null, countryAuto: false } : book;
+  if (book.country === p.nome) return book;
+  return { ...book, country: p.nome, countryAuto: true };
+}
+
 const MG = {
   // estado completo
   getState: load,
@@ -114,7 +129,7 @@ const MG = {
     save(s);
   },
   addBook(book) {
-    book = { ...enrichNobel(book), updatedAt: new Date().toISOString() };
+    book = { ...enrichPais(enrichNobel(book)), updatedAt: new Date().toISOString() };
     const books = this.getBooks();
     const next = [...books, book];
     this.setBooks(next);
@@ -146,14 +161,14 @@ const MG = {
     const statusAntes = ((inStorage || seedAntes || {}).status) || null;
     let next;
     if (inStorage) {
-      next = stored.map(b => b.id === bookId ? { ...b, ...patch } : b);
+      next = stored.map(b => b.id === bookId ? enrichPais({ ...b, ...patch }) : b);
     } else {
       // procura no seed (window.BOOKS_SEED) e copia
       const seed = (typeof window.BOOKS_SEED !== 'undefined')
         ? window.BOOKS_SEED.find(b => b.id === bookId)
         : null;
       if (seed) {
-        next = [...stored, { ...seed, ...patch }];
+        next = [...stored, enrichPais({ ...seed, ...patch })];
       } else {
         return stored;
       }
@@ -169,6 +184,28 @@ const MG = {
     if (typeof window._refreshLive === 'function') window._refreshLive();
     if (typeof window.__rerender === 'function') window.__rerender();
     return next;
+  },
+
+  // UMA VEZ por aparelho: grava o país nos livros da Estante e nos lidos que ainda não têm
+  backfillPaises() {
+    const stored = this.getBooks([]);
+    if (!Array.isArray(stored) || !stored.length || typeof window.paisDoAutor !== 'function') return 0;
+    let n = 0;
+    const agora = new Date().toISOString();
+    const next = stored.map(b => {
+      if (!b || b.deleted || b.country) return b;
+      if (!b.status && b.mark !== 'read' && b.mark !== 'tbr') return b;   // só o que passou pela estante
+      const e = enrichPais(b);
+      if (e === b || !e.country) return b;
+      n++;
+      return { ...e, updatedAt: agora };
+    });
+    if (n) {
+      this.setBooks(next);
+      if (typeof window._refreshLive === 'function') window._refreshLive();
+      if (typeof window.__rerender === 'function') window.__rerender();
+    }
+    return n;
   },
 
   removeBook(bookId) {

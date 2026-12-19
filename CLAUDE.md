@@ -67,6 +67,10 @@ e confirme antes de mexer no banco de produção.
   não onde a história se passa). Tela `ScreenMundo` (`mundo.jsx`, rota `mundo`), aberta pelo portal na Home e pelo cartão na Biblioteca.
 - País do livro: `book.country` (campo "País do autor" em Editar livro) vence; senão o dicionário `AUTOR_PAIS`
   (`lib/mundo-paises.jsx`); senão o país do Nobel. Autor novo sem país → aparece em "Sem país" na tela; acrescentar no dicionário.
+- País GRAVADO no livro (pedido dela 19/12/2026: "sempre que passar por um livro sem essa informação, a gente coloca"):
+  `enrichPais` (lib/storage.jsx) preenche `country` + `countryAuto:true` ao adicionar/editar livro; o que ela escreve vence.
+  Ficha do livro mostra "🌐 País · continente" ou o botão "Marcar o país do autor". `MG.backfillPaises()` roda UMA vez por
+  aparelho depois do sync do login (flag `mg_pais_backfill_v1`) só para Estante e lidos.
 - 195 países (ONU + Vaticano + Palestina) com continente em `MUNDO_PAISES`; Taiwan e Kosovo acendem mas não contam.
   Mapa `world-atlas` 50m (d3-geo + topojson-client), baixado só ao abrir a tela.
 - "Próxima fronteira": livros que ela JÁ TEM (owned) de países ainda não acesos, ordenados por estante, tradições que mais leu
