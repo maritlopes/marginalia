@@ -41,10 +41,14 @@ async function carregarMundo() {
 function mundoLido(b) {
   return b.status === 'read' || (((typeof window.bookMark === 'function') ? window.bookMark(b) : b.mark) === 'read');
 }
-// dia do término (AAAA-MM-DD), ou só o ano (readIn), ou null
+// A MESMA regra da Retrospectiva (retroDateOf): o fim da leitura; sem fim, o
+// início (ex.: A Cabeça do Santo, começado em 1º/abr, cai em abril nos dois);
+// sem nenhum, só o ano (readIn); sem nada, null ("antes dos registros").
 function mundoDiaDe(b) {
   const fim = String(b.finishedAt || '').slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(fim)) return fim;
+  const ini = window.diaLocal ? window.diaLocal(b.startedAt || b.readingSince) : String(b.startedAt || '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ini)) return ini;
   if (b.readIn && parseInt(b.readIn, 10)) return String(parseInt(b.readIn, 10)) + '-00-00';
   return null;
 }
