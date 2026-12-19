@@ -71,6 +71,10 @@ e confirme antes de mexer no banco de produção.
   Mapa `world-atlas` 50m (d3-geo + topojson-client), baixado só ao abrir a tela.
 - "Próxima fronteira": livros que ela JÁ TEM (owned) de países ainda não acesos, ordenados por estante, tradições que mais leu
   (peso da nota), continente novo e Nobel.
+- Desafio do ano (pedido dela 19/12/2026: ~2 países novos por mês, dos 5–6 livros do mês): meta 12, 20 ou 24 (sugestão: 24).
+  Roteiro mês a mês montado UMA vez a partir da Próxima fronteira, variando continentes, guardado em `mundoDesafio`
+  (chave inteira com carimbo em `_carimbos`; `MG.get/setMundoDesafio`); "trocar" substitui um país. Conta qualquer país novo
+  do ano (primeiro livro lido com data no ano), mesmo fora do roteiro. Em dezembro, planeja o ano seguinte.
 
 ## Decisões de texto
 - **Círculos** (não "Grupos"); "clube" só para a Marginália; **a** Marginália; linguagem **neutra**.
