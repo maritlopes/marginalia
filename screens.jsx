@@ -4352,6 +4352,23 @@ function ScreenLibrary({ onNav = () => {} }) {
             <Icon name="arrowRight" size={16} color={T.terra}/>
           </button>
         )}
+        {/* cartão-link pro Mundo em Livros (globo dos países lidos) */}
+        {!(typeof window !== 'undefined' && window.__demoShelf) && typeof ScreenMundo !== 'undefined' && (
+          <button onClick={() => onNav('mundo')} style={{
+            width: '100%', marginTop: 8, display: 'flex', alignItems: 'center', gap: 12,
+            background: T.cream, border: `1px solid ${T.hairline}`, borderRadius: 12,
+            padding: '12px 14px', cursor: 'pointer', textAlign: 'left',
+          }}>
+            <span style={{ width: 34, height: 34, borderRadius: 9, background: 'rgba(176,83,58,0.12)', color: T.terra, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Icon name="globe" size={18} color={T.terra}/>
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontFamily: T.serif, fontSize: 15, fontWeight: 500, color: T.ink }}>O Mundo em Livros</span>
+              <span style={{ display: 'block', fontSize: 11.5, color: T.muted }}>os países que você já conquistou lendo</span>
+            </span>
+            <Icon name="arrowRight" size={16} color={T.terra}/>
+          </button>
+        )}
       </div>
       {tab === 'estante' && <EstanteView all={all} V={V} onNav={onNav}/>}
       {tab === 'desejos' && <DesejosView all={all} V={V} onNav={onNav}/>}
@@ -6594,6 +6611,8 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
   const [title, setTitle] = React.useState(book?.title || '');
   const [author, setAuthor] = React.useState(book?.author || '');
   const [publisher, setPublisher] = React.useState(book?.publisher || '');
+  // O MUNDO EM LIVROS: país da voz (vazio = o app deduz pelo autor)
+  const [country, setCountry] = React.useState(book?.country || '');
   const [year, setYear] = React.useState(book?.year || '');
   const [pages, setPages] = React.useState(book?.pages || '');
   const [tone, setTone] = React.useState(book?.tone || 'terra');
@@ -6709,6 +6728,8 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
       title: title.trim(),
       author: author.trim() || 'Anônimo',
       publisher: publisher.trim() || null,
+      country: (country.trim() && typeof window.mundoPais === 'function' && window.mundoPais(country))
+        ? window.mundoPais(country).nome : (country.trim() || null),
       year: year.toString().trim() || null,
       pages: pagesNum,
       currentPage: cpClamped,
@@ -6951,6 +6972,7 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
         <FieldRow label="Título" value={title} onChange={setTitle} placeholder="ex.: Mefisto"/>
         <FieldRow label="Autor" value={author} onChange={setAuthor} placeholder="ex.: Klaus Mann"/>
         <FieldRow label="Editora" value={publisher} onChange={setPublisher} placeholder="ex.: Companhia das Letras"/>
+        <PaisDoAutorField author={author} value={country} onChange={setCountry}/>
         <div style={{ display: 'flex', gap: 10 }}>
           <FieldRow label="Ano" value={year} onChange={setYear} placeholder="2020" small/>
           <FieldRow label="Páginas" value={pages} onChange={setPages} placeholder="304" small type="number"/>
@@ -6972,6 +6994,39 @@ function BookEditorSheet({ book = null, onClose = () => {} }) {
             letterSpacing: 0.3, cursor: 'pointer',
           }}>Apagar livro da biblioteca</button>
         )}
+      </div>
+    </div>
+  );
+}
+
+// País do autor — alimenta O Mundo em Livros. Em branco, vale o país que o
+// app deduz pelo autor (mostrado como sugestão); escrito, vence sempre.
+function PaisDoAutorField({ author, value, onChange }) {
+  const deduzido = (typeof window.paisDoAutor === 'function') ? window.paisDoAutor(author) : null;
+  const escrito = value.trim();
+  const reconhecido = escrito && typeof window.mundoPais === 'function' ? window.mundoPais(escrito) : null;
+  const nomes = (window.MUNDO_PAISES || []).map(p => p[1]).concat((window.MUNDO_EXTRAS || []).map(p => p[1]));
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontSize: 10, letterSpacing: 1.4, textTransform: 'uppercase', color: T.muted, marginBottom: 4, fontWeight: 600 }}>
+        País do autor · O Mundo em Livros
+      </div>
+      <input list="mg-paises" value={value} onChange={e => onChange(e.target.value)}
+        placeholder={deduzido ? deduzido.nome : 'ex.: Nigéria'}
+        style={{
+          width: '100%', padding: '10px 12px', border: `1px solid ${T.hairline}`,
+          borderRadius: 8, background: T.cream, color: T.ink,
+          fontFamily: T.serif, fontSize: 14, outline: 'none',
+        }}/>
+      <datalist id="mg-paises">{nomes.sort((x, y) => x.localeCompare(y, 'pt')).map(n => <option key={n} value={n}/>)}</datalist>
+      <div style={{ fontSize: 10.5, color: escrito && !reconhecido ? T.terra : T.muted, fontFamily: T.serif, fontStyle: 'italic', marginTop: 4, lineHeight: 1.4 }}>
+        {escrito && !reconhecido
+          ? 'Não reconheço esse país no mapa — escolha um nome da lista.'
+          : escrito
+            ? `Conta para ${reconhecido.nome} (${reconhecido.continente}).`
+            : deduzido
+              ? `Em branco, conta para ${deduzido.nome} — a voz de quem escreveu.`
+              : 'Ainda não sei de onde é esta voz — escreva o país para acender o mapa.'}
       </div>
     </div>
   );

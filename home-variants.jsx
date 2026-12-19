@@ -911,6 +911,8 @@ function HomeVariantA({ onNav = () => {} }) {
           <div style={{ color: T.terra, fontSize: 16, flexShrink: 0 }}>→</div>
         </button>
 
+        {/* PORTAL — O Mundo em Livros (globo dos países lidos, dentro do app) */}
+        {typeof PortalMundo !== 'undefined' && <PortalMundo onNav={onNav}/>}
         {/* PORTAL — convite para a linha do tempo (linha amiga) */}
         <a href="/linha-do-tempo/" style={{ textDecoration: 'none', display: 'block', marginBottom: 22 }}>
           <div style={{
