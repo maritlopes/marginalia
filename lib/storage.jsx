@@ -426,41 +426,47 @@ const MG = {
     if (typeof window.__rerender === 'function') window.__rerender();
     return s.dailyGoal;
   },
-  // META SEMANAL — páginas somando todos os livros, de segunda a domingo; null = sem meta.
-  // Só a meta é gravada: o andamento sai do diário (weekProgress) e nada passa de uma semana para a outra.
+  // META SEMANAL — em páginas OU em minutos (a leitora escolhe), somando todos os livros, de
+  // segunda a domingo; null = sem meta. Só a meta é gravada: o andamento sai do diário
+  // (weekProgress) e nada passa de uma semana para a outra.
   getWeeklyGoal() {
     const g = load().weeklyGoal;
     const pages = g ? parseInt(g.pages, 10) || 0 : 0;
-    return pages > 0 ? { pages } : null;
+    const minutes = g && !pages ? parseInt(g.minutes, 10) || 0 : 0;
+    return (pages > 0 || minutes > 0) ? { pages, minutes } : null;
   },
   setWeeklyGoal(goal) {
     const s = load();
     const pages = goal ? Math.max(0, parseInt(goal.pages, 10) || 0) : 0;
-    s.weeklyGoal = pages ? { pages } : null;
+    const minutes = goal && !pages ? Math.max(0, parseInt(goal.minutes, 10) || 0) : 0;
+    s.weeklyGoal = (pages || minutes) ? { pages, minutes } : null;
     s._carimbos = { ...(s._carimbos || {}), weeklyGoal: new Date().toISOString() }; // o sync escolhe a versão mais recente DESTA chave
     save(s);
     if (typeof window.__rerender === 'function') window.__rerender();
     return s.weeklyGoal;
   },
-  // andamento da semana: páginas por dia, quanto falta e o ritmo dos dias que restam.
-  // porDia conta hoje enquanto hoje não tem leitura; depois do primeiro lançamento, só os dias seguintes.
+  // andamento da semana na unidade da meta (páginas ou minutos): cada dia, quanto falta e o
+  // ritmo dos dias que restam. porDia conta hoje enquanto hoje não tem leitura; depois do
+  // primeiro lançamento, só os dias seguintes.
   weekProgress() {
     const keyOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     const dow = (hoje.getDay() + 6) % 7; // 0 = segunda … 6 = domingo
+    const goal = this.getWeeklyGoal();
+    const unidade = goal && goal.minutes ? 'minutes' : 'pages';
+    const alvo = goal ? goal[unidade] : 0;
     const log = this.getReadingLog();
     const dias = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(hoje); d.setDate(hoje.getDate() - dow + i);
       const key = keyOf(d);
-      dias.push({ key, pages: log.reduce((a, e) => a + (e.date === key ? (e.pages || 0) : 0), 0), hoje: i === dow, futuro: i > dow });
+      dias.push({ key, valor: log.reduce((a, e) => a + (e.date === key ? (e[unidade] || 0) : 0), 0), hoje: i === dow, futuro: i > dow });
     }
-    const goal = this.getWeeklyGoal();
-    const paginas = dias.reduce((a, d) => a + d.pages, 0);
-    const falta = goal ? Math.max(0, goal.pages - paginas) : 0;
-    const leuHoje = dias[dow].pages > 0;
+    const total = dias.reduce((a, d) => a + d.valor, 0);
+    const falta = Math.max(0, alvo - total);
+    const leuHoje = dias[dow].valor > 0;
     const restam = 6 - dow + (leuHoje ? 0 : 1);
-    return { goal, dias, paginas, falta, leuHoje, ultimoDia: dow === 6, restam, porDia: restam > 0 ? Math.ceil(falta / restam) : falta };
+    return { goal, unidade, alvo, dias, total, falta, leuHoje, ultimoDia: dow === 6, restam, porDia: restam > 0 ? Math.ceil(falta / restam) : falta };
   },
   // AJUSTES DO CALENDÁRIO DO CLUBE — quando o clube muda uma data ou uma meta,
   // ela corrige no app e a correção vale por cima do calendário de data.jsx:
