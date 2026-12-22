@@ -568,6 +568,7 @@ const CLUBES = [
   {
     id: 'elt06', nome: 'Entre Luz e Trevas 06', sub: 'Ingens Mundi · CLSL', tema: 'Uma virada de século',
     inicio: '2026-09-12', fim: '2027-05-29',
+    encontroNaMeta: true, // encontro ao vivo no próprio dia da meta (exceto as marcadas semEncontro)
     livros: [
       { title: 'Os Devaneios do Caminhante Solitário', author: 'Jean-Jacques Rousseau', keys: ['devaneios do caminhante'], abre: '2026-09-12', fim: '2026-09-26',
         metas: [{ data: '2026-09-19', meta: 'até a Quinta Caminhada' }, { data: '2026-09-26', meta: 'até o final' }] },
@@ -576,7 +577,7 @@ const CLUBES = [
       { title: 'Maria Antonieta', author: 'Stefan Zweig', keys: ['maria antonieta'], abre: '2026-10-30', fim: '2026-12-05',
         metas: [{ data: '2026-11-07', meta: 'até a página 106', page: 106 }, { data: '2026-11-14', meta: 'até a página 206', page: 206 }, { data: '2026-11-21', meta: 'até a página 306', page: 306 }, { data: '2026-11-28', meta: 'até a página 399', page: 399 }, { data: '2026-12-05', meta: 'até o final' }] },
       { title: 'Um Conto de Duas Cidades', author: 'Charles Dickens', keys: ['conto de duas cidades'], abre: '2026-12-05', fim: '2027-01-09',
-        metas: [{ data: '2026-12-12', meta: 'Livro 2, capítulo 3' }, { data: '2026-12-19', meta: 'Livro 2, capítulo 12' }, { data: '2026-12-26', meta: 'Livro 2, capítulo 22' }, { data: '2027-01-02', meta: 'Livro 3, capítulo 7' }, { data: '2027-01-09', meta: 'até o final' }] },
+        metas: [{ data: '2026-12-12', meta: 'Livro 2, capítulo 3' }, { data: '2026-12-19', meta: 'Livro 2, capítulo 12' }, { data: '2026-12-26', meta: 'Livro 2, capítulo 22', semEncontro: true }, { data: '2027-01-02', meta: 'Livro 3, capítulo 7', semEncontro: true }, { data: '2027-01-09', meta: 'até o final' }] },
       { title: 'Guerra e Paz', author: 'Liev Tolstói', keys: ['guerra e paz'], abre: '2027-01-09', fim: '2027-04-17',
         metas: [{ data: '2027-01-16', meta: 'Vol. 1 · Tomo 1 · Parte 1 · cap. 19' }, { data: '2027-01-23', meta: 'Vol. 1 · Tomo 1 · Parte 2 · cap. 13' }, { data: '2027-01-30', meta: 'Vol. 1 · Tomo 1 · Parte 3 · cap. 10' }, { data: '2027-02-06', meta: 'Vol. 1 · Tomo 2 · Parte 1 · cap. 16' }, { data: '2027-02-13', meta: 'Vol. 1 · Tomo 2 · Parte 3 · cap. 4' }, { data: '2027-02-20', meta: 'Vol. 1 · Tomo 2 · Parte 4 · cap. 7' }, { data: '2027-02-27', meta: 'até o final do Volume 1' }, { data: '2027-03-06', meta: 'Vol. 2 · Tomo 3 · Parte 2 · cap. 5' }, { data: '2027-03-13', meta: 'Vol. 2 · Tomo 3 · Parte 2 · cap. 27' }, { data: '2027-03-20', meta: 'Vol. 2 · Tomo 3 · Parte 3 · cap. 14' }, { data: '2027-03-27', meta: 'Vol. 2 · Tomo 4 · Parte 1 · cap. 10' }, { data: '2027-04-03', meta: 'Vol. 2 · Tomo 4 · Parte 3 · cap. 5' }, { data: '2027-04-10', meta: 'Vol. 2 · Epílogo · Parte 1 · cap. 4' }, { data: '2027-04-17', meta: 'até o final do Volume 2' }] },
       { title: 'O Vermelho e o Negro', author: 'Stendhal', keys: ['vermelho e o negro'], abre: '2027-04-17', fim: '2027-05-29',
@@ -756,11 +757,37 @@ function clubeAgora(hojeISO) {
 // METAS DE LEITURA COLETIVA com prazo próximo — a fonte da linha de aviso na Home.
 // Hoje vem só do calendário dos clubes (as únicas metas de grupo que têm data);
 // quando um desafio de círculo ganhar data, é aqui que ele entra, sem mexer na Home.
+// dia do encontro ligado a uma meta: o que o texto diz ("encontro ao vivo em 26/01") ou,
+// nos clubes com encontroNaMeta, o próprio dia da meta; null = meta sem encontro
+function encontroDaMeta(clube, meta) {
+  const m = String(meta.meta || '').match(/encontro[^·]*? em (\d{2})\/(\d{2})/);
+  if (m) {
+    const ano = parseInt(meta.data.slice(0, 4), 10) + (m[2] < meta.data.slice(5, 7) ? 1 : 0);
+    return ano + '-' + m[2] + '-' + m[1];
+  }
+  return clube.encontroNaMeta && !meta.semEncontro ? meta.data : null;
+}
 function metasColetivasProximas(janela, hojeISO) {
   const lim = (janela == null ? 4 : janela); // janela curta: aviso, não ruído fixo na Home
   const out = [];
   for (const c of clubeAgora(hojeISO)) {
-    if (!c.meta || c.diasMeta == null || c.diasMeta < 0 || c.diasMeta > lim) continue;
+    if (!c.meta || c.diasMeta == null || c.diasMeta < 0) continue;
+    // livro que ela JÁ LEU não cobra leitura: fica só o lembrete do encontro, quando há um
+    const lido = !!(c.book && (c.book.status === 'read' || (!c.book.status && c.book.mark === 'read')));
+    if (lido && !c.meta.abertura) {
+      const enc = encontroDaMeta(c.clube, c.meta);
+      if (!enc) continue;
+      const dias = c.diasMeta + Math.round((new Date(enc + 'T00:00:00') - new Date(c.meta.data + 'T00:00:00')) / 86400000);
+      if (dias > lim) continue;
+      out.push({
+        origem: c.minha ? 'minha' : 'clube', id: c.clube.id + ':' + c.meta.data,
+        grupo: c.clube.nome, titulo: c.livro.title, autor: c.livro.author,
+        meta: 'você já terminou ✓', encontro: true, abertura: false,
+        data: enc, dias, rota: c.minha ? 'metas' : 'grupos',
+      });
+      continue;
+    }
+    if (c.diasMeta > lim) continue;
     out.push({
       origem: c.minha ? 'minha' : 'clube', id: c.clube.id + ':' + c.meta.data,
       grupo: c.clube.nome, titulo: c.livro.title, autor: c.livro.author,

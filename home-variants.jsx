@@ -466,7 +466,7 @@ function HomeVariantA({ onNav = () => {} }) {
                       {m.titulo} — <span style={{ fontStyle: 'italic' }}>{m.meta}</span>
                     </div>
                     <div style={{ fontSize: 11, color: T.brown, fontFamily: T.sans, marginTop: 3 }}>
-                      {m.abertura ? 'abertura' : 'meta'} {fmt(m.data)} · <strong style={{ color: m.dias <= 1 ? T.terra : T.brown }}>{quando}</strong> →
+                      {m.encontro ? 'encontro' : (m.abertura ? 'abertura' : 'meta')} {fmt(m.data)} · <strong style={{ color: m.dias <= 1 ? T.terra : T.brown }}>{quando}</strong> →
                     </div>
                   </button>
                 );
