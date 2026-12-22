@@ -549,12 +549,17 @@ function HomeVariantA({ onNav = () => {} }) {
                   <strong>{st.streak} dias</strong> seguidos com um livro nas mãos.
                 </div>
               )}
-              {st && st.constancia && st.constancia.janela > 1 && st.constancia.lidos > 0 && st.constancia.lidos > st.streak && (
-                <div style={{ fontSize: 12.5, color: T.brown, marginTop: 3, fontFamily: T.serif }}>
-                  <strong style={{ color: T.ink }}>{st.constancia.lidos} dos últimos {st.constancia.janela} dias</strong> com leitura.
+              {st && st.constancia && st.constancia.dias > 0 && (
+                <div style={{ fontSize: 13, color: T.brown, marginTop: 3, fontFamily: T.serif }}>
+                  Constância: <strong style={{ color: T.ink }}>{st.constancia.dias} {st.constancia.dias === 1 ? 'dia' : 'dias'}</strong> de leitura em {st.constancia.ano}.
                 </div>
               )}
-              {!hojeLeu && !(st && (st.streak > 1 || (st.constancia && st.constancia.lidos > 0))) && (
+              {st && st.constancia && st.constancia.anterior > 0 && (
+                <div style={{ fontSize: 12, color: T.brown, marginTop: 2, fontFamily: T.serif, fontStyle: 'italic' }}>
+                  em {st.constancia.ano - 1}, {st.constancia.anterior === 1 ? 'foi 1 dia' : `foram ${st.constancia.anterior} dias`}
+                </div>
+              )}
+              {!hojeLeu && !(st && (st.streak > 1 || (st.constancia && (st.constancia.dias > 0 || st.constancia.anterior > 0)))) && (
                 <div style={{ fontFamily: T.serif, fontSize: 15, color: T.brown, fontStyle: 'italic' }}>Seu diário começa com a primeira página.</div>
               )}
             </div>
