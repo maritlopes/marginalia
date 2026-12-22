@@ -56,7 +56,7 @@
     if (typeof window.__rerender === 'function') window.__rerender();
   }
   // o que importa comparar entre o estado local e o mesclado (ignora carimbos do estado)
-  const essencial = (st) => { try { return JSON.stringify([st.books, st.notes, st.readingLog, st.ficou, st.challenges, st.progress, st.ecos, st.dailyGoal, st.clubeAjustes, st.joinedGrupos, st.joinedDesafios, st.mundoDesafio]); } catch (e) { return String(Math.random()); } };
+  const essencial = (st) => { try { return JSON.stringify([st.books, st.notes, st.readingLog, st.ficou, st.challenges, st.progress, st.ecos, st.dailyGoal, st.weeklyGoal, st.clubeAjustes, st.joinedGrupos, st.joinedDesafios, st.mundoDesafio]); } catch (e) { return String(Math.random()); } };
 
   // ENVIO SEGURO: antes de subir, puxa a nuvem e mescla. Assim um aparelho que ficou dias
   // aberto em segundo plano nunca sobe um estado velho por cima do que outro aparelho gravou.
@@ -144,7 +144,7 @@
     // senão marcar uma página num aparelho desfazia a meta mudada no outro
     const carA = localS._carimbos || {}, carB = cloudS._carimbos || {};
     const porCarimbo = {};
-    for (const k of ['dailyGoal', 'clubeAjustes', 'joinedGrupos', 'joinedDesafios', 'mundoDesafio']) {
+    for (const k of ['dailyGoal', 'weeklyGoal', 'clubeAjustes', 'joinedGrupos', 'joinedDesafios', 'mundoDesafio']) {
       const a = carA[k] || '', b = carB[k] || '';
       if (!a && !b) continue;                       // sem carimbo nos dois: comportamento antigo
       const src = a >= b ? localS : cloudS;

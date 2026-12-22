@@ -206,9 +206,11 @@ function HomeVariantA({ onNav = () => {} }) {
   const [editGoal, setEditGoal] = React.useState(false);
   const [goalP, setGoalP] = React.useState('');
   const [goalM, setGoalM] = React.useState('');
-  const abrirMeta = () => { setGoalP(goalD && goalD.pages ? String(goalD.pages) : ''); setGoalM(goalD && goalD.minutes ? String(goalD.minutes) : ''); setEditGoal(true); };
-  const salvarMeta = () => { if (typeof MG !== 'undefined' && MG.setDailyGoal) MG.setDailyGoal({ pages: goalP, minutes: goalM }); setEditGoal(false); };
-  const removerMeta = () => { if (typeof MG !== 'undefined' && MG.setDailyGoal) MG.setDailyGoal(null); setEditGoal(false); };
+  const [goalS, setGoalS] = React.useState('');
+  const sem = (typeof MG !== 'undefined' && MG.weekProgress) ? MG.weekProgress() : null;
+  const abrirMeta = () => { setGoalP(goalD && goalD.pages ? String(goalD.pages) : ''); setGoalM(goalD && goalD.minutes ? String(goalD.minutes) : ''); setGoalS(sem && sem.goal ? String(sem.goal.pages) : ''); setEditGoal(true); };
+  const salvarMeta = () => { if (typeof MG !== 'undefined' && MG.setDailyGoal) MG.setDailyGoal({ pages: goalP, minutes: goalM }); if (typeof MG !== 'undefined' && MG.setWeeklyGoal) MG.setWeeklyGoal({ pages: goalS }); setEditGoal(false); };
+  const removerMeta = () => { if (typeof MG !== 'undefined' && MG.setDailyGoal) MG.setDailyGoal(null); if (typeof MG !== 'undefined' && MG.setWeeklyGoal) MG.setWeeklyGoal(null); setEditGoal(false); };
   const nomeMes = (() => { const n = new Date().toLocaleDateString('pt-BR', { month: 'long' }); return n.charAt(0).toUpperCase() + n.slice(1); })();
   // registros do dia (tocar num dia do calendário) — para conferir e CORRIGIR o que foi lançado
   const hojeK = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
@@ -510,7 +512,7 @@ function HomeVariantA({ onNav = () => {} }) {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontFamily: T.serif, fontSize: 16, color: T.ink, lineHeight: 1.3 }}>
                 {hojeLeu ? (
-                  <>Hoje: <strong style={{ color: T.terra }}>{hojeT.pages} pág</strong>{hojeT.minutes ? <> · <strong style={{ color: T.terra }}>{hojeT.minutes} min</strong></> : null}</>
+                  <>Hoje: <strong style={{ color: T.terra }}>{hojeT.pages}{goalD && goalD.pages ? ` de ${goalD.pages}` : ''} pág</strong>{hojeT.minutes ? <> · <strong style={{ color: T.terra }}>{hojeT.minutes} min</strong></> : null}</>
                 ) : (
                   <span style={{ color: T.brown, fontStyle: 'italic' }}>Hoje ainda sem leitura.</span>
                 )}
@@ -522,6 +524,13 @@ function HomeVariantA({ onNav = () => {} }) {
                   <button onClick={abrirMeta} style={{ background: 'transparent', border: 0, padding: 0, color: T.terra, fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>Definir uma meta diária →</button>
                 )}
               </div>
+              {goalD && goalD.pages > 0 && hojeT.pages > 0 && (
+                <div style={{ fontSize: 12, color: hojeT.pages >= goalD.pages ? T.olive : T.brown, marginTop: 3, fontFamily: T.serif }}>
+                  {hojeT.pages > goalD.pages ? `${hojeT.pages - goalD.pages} a mais, que já ${hojeT.pages - goalD.pages === 1 ? 'alivia' : 'aliviam'} a semana.`
+                    : hojeT.pages === goalD.pages ? 'Meta do dia cumprida.'
+                    : `Mais ${goalD.pages - hojeT.pages} para as ${goalD.pages} do dia.`}
+                </div>
+              )}
               {/* a sequência é honesta (um dia fora quebra); a constância mostra o hábito de verdade */}
               {st && st.streak > 0 && (
                 <div style={{ fontSize: 12, color: T.olive, marginTop: 5, fontFamily: T.serif }}>
@@ -540,7 +549,7 @@ function HomeVariantA({ onNav = () => {} }) {
 
           {editGoal && (
             <div style={{ background: T.cream, border: `1px solid ${T.hairline}`, borderRadius: 10, padding: '10px 12px', marginBottom: 14 }}>
-              <div style={{ fontSize: 11, color: T.muted, marginBottom: 8 }}>Meta diária — o dia conta ao bater qualquer uma das duas</div>
+              <div style={{ fontSize: 11, color: T.muted, marginBottom: 8 }}>Meta diária — se preencher as duas, o dia conta ao bater qualquer uma</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontFamily: T.serif, fontSize: 13, color: T.ink }}>
                 <input value={goalP} onChange={(e) => setGoalP(e.target.value)} inputMode="numeric" placeholder="20" autoFocus
                   style={{ width: 52, padding: '6px 8px', border: `1px solid ${T.hairline}`, borderRadius: 8, background: T.bone, color: T.ink, fontFamily: T.sans, fontSize: 13, textAlign: 'center' }}/>
@@ -549,18 +558,25 @@ function HomeVariantA({ onNav = () => {} }) {
                   style={{ width: 52, padding: '6px 8px', border: `1px solid ${T.hairline}`, borderRadius: 8, background: T.bone, color: T.ink, fontFamily: T.sans, fontSize: 13, textAlign: 'center' }}/>
                 <span>min por dia</span>
               </div>
+              <div style={{ fontSize: 11, color: T.muted, margin: '12px 0 8px' }}>Meta semanal — de segunda a domingo, somando todos os livros</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: T.serif, fontSize: 13, color: T.ink }}>
+                <input value={goalS} onChange={(e) => setGoalS(e.target.value)} inputMode="numeric" placeholder="350" aria-label="páginas por semana"
+                  style={{ width: 60, padding: '6px 8px', border: `1px solid ${T.hairline}`, borderRadius: 8, background: T.bone, color: T.ink, fontFamily: T.sans, fontSize: 13, textAlign: 'center' }}/>
+                <span>páginas por semana</span>
+              </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                 <button onClick={salvarMeta} style={{ background: T.terra, color: T.cream, border: 0, borderRadius: 8, padding: '7px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Salvar</button>
                 <button onClick={() => setEditGoal(false)} style={{ background: 'transparent', color: T.brown, border: `1px solid ${T.hairline}`, borderRadius: 8, padding: '7px 14px', fontSize: 12, cursor: 'pointer' }}>Cancelar</button>
-                {goalD && <button onClick={removerMeta} style={{ background: 'transparent', color: T.muted, border: 0, padding: '7px 8px', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}>remover meta</button>}
+                {(goalD || (sem && sem.goal)) && <button onClick={removerMeta} style={{ background: 'transparent', color: T.muted, border: 0, padding: '7px 8px', fontSize: 12, cursor: 'pointer', textDecoration: 'underline' }}>remover metas</button>}
               </div>
             </div>
           )}
 
           {/* esta semana */}
           <div style={{ fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: T.brown, fontWeight: 600, marginBottom: 6 }}>Esta semana</div>
+          {sem && sem.goal && <MetaDaSemana sem={sem} metaDia={goalD ? goalD.pages : 0}/>}
           <div style={{ display: 'flex', justifyContent: 'space-around', marginBottom: 14 }}>
-            <MicroStat n={stats.paginas} label="páginas" accent={T.terra}/>
+            {!(sem && sem.goal) && <MicroStat n={stats.paginas} label="páginas" accent={T.terra}/>}
             {st && st.last7.minutes > 0 && <MicroStat n={semana.minutos} label="minutos" accent={T.terra}/>}
             <MicroStat n={stats.sessoes} label="dias" accent={T.olive}/>
             <MicroStat n={stats.ritmo > 0 ? stats.ritmo : '—'} label="pág/dia" accent={T.ochre}/>
@@ -1315,6 +1331,39 @@ function AnelDoDia({ pct = 0, temMeta = false, cumpriu = false, leu = false }) {
         {temMeta ? (cumpriu ? '✓' : `${Math.round(p)}%`) : (leu ? '✓' : '·')}
       </text>
     </svg>
+  );
+}
+
+// meta da semana: barra, frase do ritmo e as páginas de cada dia (tudo lido do diário)
+function MetaDaSemana({ sem, metaDia = 0 }) {
+  const { goal, dias, paginas, falta, leuHoje, ultimoDia, porDia } = sem;
+  const cumpriu = falta === 0;
+  const sobra = paginas - goal.pages;
+  const frase = cumpriu
+    ? (sobra > 0 ? `Semana cumprida, com ${sobra} a mais. O que vier agora é sobra.` : 'Semana cumprida. O que vier agora é sobra.')
+    : ultimoDia ? `Faltam ${falta}. Se não der hoje, amanhã começa outra semana.`
+    : leuHoje ? `Faltam ${falta}. Se parar aqui hoje, são cerca de ${porDia} por dia até domingo.`
+    : `Faltam ${falta}, cerca de ${porDia} por dia de hoje até domingo.`;
+  const letras = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ fontFamily: T.serif, fontSize: 16, color: T.ink }}>
+        <strong style={{ color: cumpriu ? T.olive : T.terra }}>{paginas} de {goal.pages} páginas</strong>{cumpriu ? ' ✓' : ''}
+      </div>
+      <div role="progressbar" aria-label="meta da semana" aria-valuemin={0} aria-valuemax={goal.pages} aria-valuenow={Math.min(paginas, goal.pages)}
+        style={{ height: 6, borderRadius: 3, background: T.parchment, overflow: 'hidden', margin: '7px 0' }}>
+        <div style={{ width: Math.min(100, (paginas / goal.pages) * 100) + '%', height: '100%', background: cumpriu ? T.olive : T.terra, transition: 'width .6s ease' }}/>
+      </div>
+      <div style={{ fontFamily: T.serif, fontSize: 13, color: T.brown, lineHeight: 1.4 }}>{frase}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginTop: 10 }}>
+        {dias.map((d, i) => (
+          <div key={d.key} style={{ textAlign: 'center', padding: '4px 0', borderRadius: 6, border: `1px solid ${d.hoje ? T.terra : 'transparent'}` }}>
+            <div style={{ fontSize: 9, color: T.brown, fontWeight: 600, letterSpacing: 0.4 }}>{letras[i]}</div>
+            <div style={{ fontFamily: T.serif, fontSize: 14, marginTop: 2, color: d.futuro || !d.pages ? T.muted : (metaDia && d.pages >= metaDia ? T.olive : T.ink), fontWeight: metaDia && d.pages >= metaDia ? 600 : 400 }}>{d.futuro || (d.hoje && !d.pages) ? '–' : d.pages}</div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
