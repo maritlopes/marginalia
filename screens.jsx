@@ -4891,27 +4891,17 @@ function CatalogoView({ all, V, onNav = () => {} }) {
     return m;
   }, [catalogo]);
 
-  // PAÍS DO AUTOR (O Mundo em Livros): '' = todos · id do país · 'sem' = ainda sem país
-  const [pais, setPais] = React.useState('');
+  // país do autor (O Mundo em Livros) — a busca única entende título, autor e país
   const paisDe = React.useMemo(() => {
     const m = new Map();
     if (typeof window.paisDoLivro === 'function') catalogo.forEach(b => m.set(b.id, window.paisDoLivro(b)));
     return m;
   }, [catalogo]);
-  const paises = React.useMemo(() => {
-    const c = {}; let sem = 0;
-    catalogo.forEach(b => {
-      const p = paisDe.get(b.id);
-      if (!p) { sem++; return; }
-      (c[p.id] = c[p.id] || { id: p.id, nome: p.nome, n: 0 }).n++;
-    });
-    return { lista: Object.values(c).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR')), sem };
-  }, [catalogo, paisDe]);
-
   const q = buscaNorm(query.trim());
   // "Cuba", "cubanos", "autores cubanos" na busca também trazem os livros de lá
   const paisBuscado = q && typeof window.paisDaBusca === 'function' ? window.paisDaBusca(query) : null;
   const paisBuscadoId = paisBuscado ? paisBuscado.id : null;
+  const semPais = q === 'sem pais';   // escrever "sem país" mostra os que falta marcar
   // memoizado: com centenas de livros no acervo, filtrar + ordenar a cada
   // render (cada tecla da busca) pesa no celular
   const list = React.useMemo(() => {
@@ -4921,13 +4911,13 @@ function CatalogoView({ all, V, onNav = () => {} }) {
     else if (filter === 'quero') l = marcas.quero;
     else if (filter === 'lendo') l = marcas.lendo;
     else if (filter === 'lido') l = marcas.lido;
-    if (pais) l = l.filter(b => { const p = paisDe.get(b.id); return pais === 'sem' ? !p : !!p && p.id === pais; });
-    if (q) l = l.filter(b => buscaNorm(b.title).includes(q) || buscaNorm(b.author).includes(q)
+    if (semPais) l = l.filter(b => !paisDe.get(b.id));
+    else if (q) l = l.filter(b => buscaNorm(b.title).includes(q) || buscaNorm(b.author).includes(q)
       || (window.regiaoDoLivro && buscaNorm(window.regiaoDoLivro(b) || '').includes(q))
       || (paisBuscadoId && (paisDe.get(b.id) || {}).id === paisBuscadoId));
     return [...l].sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'));
-  }, [catalogo, V.dormem, naEstante, marcas, filter, q, pais, paisDe, paisBuscadoId]);
-  const nomePais = pais === 'sem' ? 'Autores ainda sem país' : pais ? (paises.lista.find(p => p.id === pais) || {}).nome : paisBuscado ? paisBuscado.nome : null;
+  }, [catalogo, V.dormem, naEstante, marcas, filter, q, semPais, paisDe, paisBuscadoId]);
+  const nomePais = semPais ? 'Autores ainda sem país' : paisBuscado ? paisBuscado.nome : null;
 
   // "Qual livro desperto hoje?" — sorteia um adormecido para tirar a poeira
   const [sorteado, setSorteado] = React.useState(null);
@@ -4945,7 +4935,7 @@ function CatalogoView({ all, V, onNav = () => {} }) {
   // página no iPhone; mostra em levas de 60 com "mostrar mais"
   const PAGE = 60;
   const [shown, setShown] = React.useState(PAGE);
-  React.useEffect(() => { setShown(PAGE); }, [filter, q, pais]);
+  React.useEffect(() => { setShown(PAGE); }, [filter, q]);
   const visible = list.slice(0, shown);
   const restantes = list.length - visible.length;
 
@@ -4993,25 +4983,10 @@ function CatalogoView({ all, V, onNav = () => {} }) {
         })}
       </div>
 
-      {/* país do autor — a mesma informação que acende O Mundo em Livros */}
-      {paises.lista.length > 0 && (
-        <div style={{ padding: '10px 24px 0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Icon name="globe" size={15} color={T.terra}/>
-            <select value={pais} onChange={e => setPais(e.target.value)} aria-label="País do autor"
-              style={{ flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: 999, border: `1px solid ${pais ? T.terra : T.hairline}`, background: T.paper, color: pais ? T.terra : T.brown, fontFamily: T.sans, fontSize: 13, outline: 'none' }}>
-              <option value="">País do autor: todos</option>
-              {paises.lista.map(p => <option key={p.id} value={p.id}>{p.nome} ({p.n})</option>)}
-              {paises.sem > 0 && <option value="sem">Ainda sem país ({paises.sem})</option>}
-            </select>
-            {pais && <button onClick={() => setPais('')} aria-label="Limpar país" style={{ background: 'transparent', border: 0, color: T.muted, fontSize: 18, cursor: 'pointer', padding: '4px 6px' }}>×</button>}
-          </div>
-          {nomePais && (
-            <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 13, color: T.brown, marginTop: 9 }}>
-              {nomePais} · {list.length} {list.length === 1 ? 'livro' : 'livros'}
-              {pais === 'sem' && <span style={{ display: 'block', fontSize: 11.5, color: T.muted, marginTop: 2 }}>Abra o livro e, em Editar, escreva o país do autor.</span>}
-            </div>
-          )}
+      {nomePais && (
+        <div style={{ padding: '10px 24px 0', display: 'flex', alignItems: 'baseline', gap: 7, fontFamily: T.serif, fontStyle: 'italic', fontSize: 13, color: T.brown }}>
+          <span style={{ alignSelf: 'center', display: 'inline-flex' }}><Icon name="globe" size={14} color={T.terra}/></span>
+          <span>{nomePais} · {list.length} {list.length === 1 ? 'livro' : 'livros'}</span>
         </div>
       )}
 
@@ -5046,7 +5021,7 @@ function CatalogoView({ all, V, onNav = () => {} }) {
       <div style={{ padding: '12px 24px 0' }}>
         {list.length === 0 ? (
           <div style={{ padding: '30px 0', textAlign: 'center', color: T.muted, fontFamily: T.serif, fontStyle: 'italic' }}>
-            {q ? `Nada encontrado para "${query.trim()}".` : (pais || filter !== 'all') ? 'Nenhum livro com esses filtros.' : 'O acervo está vazio. Acrescente seus livros acima — título e autor já bastam.'}
+            {q ? `Nada encontrado para "${query.trim()}".` : filter !== 'all' ? 'Nenhum livro com esses filtros.' : 'O acervo está vazio. Acrescente seus livros acima — título e autor já bastam.'}
           </div>
         ) : visible.map(b => {
           const dormant = (typeof window.bookDormant === 'function') ? window.bookDormant(b) : false;

@@ -367,6 +367,13 @@ function GloboMundo({ contagem, selecionado, onSelect, modo, foco, acesos, rota 
         const p = proj(x.centro); return p && Math.hypot(p[0] - px[0], p[1] - px[1]) < 12;
       });
     }
+    // o dedo caiu no mar, mas rente a um país fininho (Cuba, Japão…)? vale o mais próximo
+    for (let raio = 4; !hit && raio <= 14; raio += 5) {
+      for (let i = 0; !hit && i < 12; i++) {
+        const v = proj.invert([px[0] + raio * Math.cos(i * Math.PI / 6), px[1] + raio * Math.sin(i * Math.PI / 6)]);
+        if (v && !isNaN(v[0])) hit = geo.feats.find(x => x.id && geoContains(x.f, v));
+      }
+    }
     onSelect(hit ? hit.id : null);
   };
 
@@ -802,18 +809,14 @@ function ScreenMundo({ onNav = () => {} }) {
           <div style={{ textAlign: 'center', fontFamily: T.serif, fontStyle: 'italic', fontSize: 11.5, color: 'rgba(247,241,228,0.5)', marginTop: 10 }}>
             Gire com o dedo · toque num país
           </div>
-          {/* PROCURAR UM PAÍS — por nome ("Cuba", "cubanos") ou pela lista dos que ela tem */}
+          {/* PROCURAR UM PAÍS — por nome ("Cuba", "cubanos"), com sugestões dos que ela tem */}
           <form onSubmit={e => { e.preventDefault(); procurar(procura); if (document.activeElement) document.activeElement.blur(); }} style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-            <input value={procura} onChange={e => { setProcura(e.target.value); setNaoAchou(false); }} placeholder="Procurar um país: Cuba, japoneses…" aria-label="Procurar um país"
+            <input list="mg-mundo-paises" value={procura} onChange={e => { setProcura(e.target.value); setNaoAchou(false); }} placeholder="Procurar um país: Cuba, japoneses…" aria-label="Procurar um país"
               style={{ flex: 1, minWidth: 0, padding: '10px 14px', borderRadius: 999, border: '1px solid rgba(247,241,228,0.3)', background: 'rgba(247,241,228,0.08)', color: T.cream, fontFamily: T.sans, fontSize: 13, outline: 'none' }}/>
             <button type="submit" style={{ border: 0, borderRadius: 999, padding: '0 16px', background: T.cream, color: T.ink, fontFamily: T.sans, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Buscar</button>
           </form>
-          {naoAchou && <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12, color: COR.conquista[3], margin: '8px 6px 0' }}>Não reconheci esse país. Tente o nome dele, ou escolha na lista.</div>}
-          <select value={selBib && selBib.total > 0 ? sel : ''} onChange={e => { if (e.target.value) { parar(); escolher(e.target.value); } }} aria-label="Países com livros na sua biblioteca"
-            style={{ width: '100%', marginTop: 8, padding: '10px 14px', borderRadius: 999, border: '1px solid rgba(247,241,228,0.3)', background: T.ink, color: T.cream, fontFamily: T.sans, fontSize: 13, outline: 'none' }}>
-            <option value="">Países com livros na sua biblioteca ({comLivros.length})</option>
-            {comLivros.map(x => <option key={x.pais.id} value={x.pais.id}>{x.pais.nome} ({x.total})</option>)}
-          </select>
+          {naoAchou && <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12, color: COR.conquista[3], margin: '8px 6px 0' }}>Não reconheci esse país. Tente escrever o nome dele.</div>}
+          <datalist id="mg-mundo-paises">{comLivros.map(x => <option key={x.pais.id} value={x.pais.nome}/>)}</datalist>
         </div>
       </div>
 
