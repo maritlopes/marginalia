@@ -322,6 +322,51 @@ const AUTOR_PAIS = {
   'Gerald Murnane': 'Austrália', 'Markus Zusak': 'Austrália',
   // Suíça (psicologia)
   'Carl Gustav Jung': 'Suíça', 'H. P. Blavatsky': 'Rússia',
+  // Acréscimos de 28/12/2026
+  'Angelo Segrillo': 'Brasil', 'Lygia Fagundes Telles': 'Brasil', 'Monique Malcher': 'Brasil', 'Taylane Cruz': 'Brasil', 'Hermann Broch': 'Áustria',
+  'Julieta Correa': 'Argentina', 'Kent Haruf': 'Estados Unidos', 'Patrick Radden Keefe': 'Estados Unidos',
+  'Susan Choi': 'Estados Unidos', 'Viola Davis e James Patterson': 'Estados Unidos',
+  'Nadiêjda Khvoschínskaia': 'Rússia', 'Violaine Bérot': 'França',
+  'George Steiner': 'Estados Unidos', 'Maryse Condé': 'França',
+};
+
+// Região dentro do país, quando ela é a voz do autor mas não existe separada no mapa:
+// acende a França e aparece como "França/Guadalupe" (pedido dela, 28/12/2026).
+const AUTOR_REGIAO = { 'Maryse Condé': 'Guadalupe' };
+function regiaoDoLivro(book) {
+  const k = mundoNorm(book && book.author);
+  const a = k && Object.keys(AUTOR_REGIAO).find(x => mundoNorm(x) === k);
+  return a ? AUTOR_REGIAO[a] : null;
+}
+// "Guadalupe" → França (para o campo de busca do globo)
+function paisDaRegiao(texto) {
+  const k = mundoNorm(texto);
+  const a = k && Object.keys(AUTOR_REGIAO).find(x => mundoNorm(AUTOR_REGIAO[x]) === k);
+  return a ? mundoPais(AUTOR_PAIS[a]) : null;
+}
+
+// Gentílicos (masculino singular; as outras formas saem de formasGentilico) — para a
+// busca do Acervo entender "cubanos", "escritora japonesa", "literatura russa".
+const GENTILICOS = {
+  'África do Sul': 'sul-africano', 'Albânia': 'albanês', 'Alemanha': 'alemão', 'Angola': 'angolano', 'Argélia': 'argelino',
+  'Argentina': 'argentino', 'Austrália': 'australiano', 'Áustria': 'austríaco', 'Bélgica': 'belga', 'Belarus': 'bielorrusso',
+  'Bolívia': 'boliviano', 'Bósnia e Herzegovina': 'bósnio', 'Brasil': 'brasileiro', 'Bulgária': 'búlgaro',
+  'Cabo Verde': 'cabo-verdiano', 'Camarões': 'camaronês', 'Canadá': 'canadense', 'Chile': 'chileno', 'China': 'chinês',
+  'Colômbia': 'colombiano', 'Coreia do Sul': 'coreano sul-coreano', 'Costa do Marfim': 'marfinense', 'Costa Rica': 'costarriquenho',
+  'Croácia': 'croata', 'Cuba': 'cubano', 'Dinamarca': 'dinamarquês', 'Egito': 'egípcio', 'El Salvador': 'salvadorenho',
+  'Equador': 'equatoriano', 'Eslováquia': 'eslovaco', 'Eslovênia': 'esloveno', 'Espanha': 'espanhol',
+  'Estados Unidos': 'americano norte-americano estadunidense', 'Estônia': 'estoniano', 'Etiópia': 'etíope', 'Finlândia': 'finlandês',
+  'França': 'francês', 'Gana': 'ganês', 'Grécia': 'grego', 'Guatemala': 'guatemalteco', 'Haiti': 'haitiano', 'Hungria': 'húngaro',
+  'Índia': 'indiano', 'Irã': 'iraniano persa', 'Iraque': 'iraquiano', 'Irlanda': 'irlandês', 'Islândia': 'islandês',
+  'Israel': 'israelense', 'Itália': 'italiano romano', 'Jamaica': 'jamaicano', 'Japão': 'japonês nipônico', 'Líbano': 'libanês',
+  'Líbia': 'líbio', 'Lituânia': 'lituano', 'Mali': 'malinês', 'Marrocos': 'marroquino', 'México': 'mexicano',
+  'Moçambique': 'moçambicano', 'Moldávia': 'moldavo', 'Nepal': 'nepalês', 'Nicarágua': 'nicaraguense', 'Nigéria': 'nigeriano',
+  'Noruega': 'norueguês', 'Países Baixos': 'holandês neerlandês', 'Palestina': 'palestino', 'Paquistão': 'paquistanês',
+  'Paraguai': 'paraguaio', 'Peru': 'peruano', 'Polônia': 'polonês', 'Portugal': 'português', 'Quênia': 'queniano',
+  'Reino Unido': 'inglês britânico escocês galês', 'República Dominicana': 'dominicano', 'Romênia': 'romeno', 'Ruanda': 'ruandês',
+  'Rússia': 'russo soviético', 'Senegal': 'senegalês', 'Sérvia': 'sérvio', 'Síria': 'sírio', 'Suécia': 'sueco', 'Suíça': 'suíço',
+  'Taiwan': 'taiwanês', 'Tanzânia': 'tanzaniano', 'Tchéquia': 'tcheco', 'Tunísia': 'tunisiano', 'Turquia': 'turco',
+  'Ucrânia': 'ucraniano', 'Uruguai': 'uruguaio', 'Venezuela': 'venezuelano', 'Vietnã': 'vietnamita', 'Zimbábue': 'zimbabuano',
 };
 
 // ── helpers ───────────────────────────────────────────────────────────
@@ -362,6 +407,42 @@ function paisDoAutor(author) {
   return npais ? mundoPais(npais) : null;
 }
 
+// "cubano" → cubano, cubana, cubanos, cubanas (já sem acento)
+function formasGentilico(g) {
+  const k = mundoNorm(g);
+  if (k.endsWith('ao')) { const r = k.slice(0, -2); return [k, r + 'a', r + 'aes', r + 'as']; }
+  if (k.endsWith('ol')) { const r = k.slice(0, -1); return [k, k + 'a', r + 'is', k + 'as']; }
+  if (k.endsWith('es')) return [k, k + 'a', k + 'es', k + 'as'];
+  if (k.endsWith('o')) { const r = k.slice(0, -1); return [k, r + 'a', k + 's', r + 'as']; }
+  return [k, k + 's'];
+}
+const _GENTILICO_IDX = {};
+Object.keys(GENTILICOS).forEach(nome => GENTILICOS[nome].split(' ').forEach(g =>
+  formasGentilico(g).forEach(f => { _GENTILICO_IDX[f] = nome; })));
+
+// Texto da busca → país, ou null: "Cuba", "cubanos", "autores cubanos", "livros de escritoras japonesas".
+// Só vale quando, tiradas as palavras de ligação, sobra exatamente um país ou gentílico
+// ("O livreiro de Cabul" e "Bertrand Russell" seguem como busca comum).
+const _BUSCA_LIGACAO = /^(autor|autora|autores|autoras|escritor|escritora|escritores|escritoras|livro|livros|literatura|romance|romances|de|do|da|dos|das|em|no|na|meu|meus|os|as|o|a)$/;
+function paisDaBusca(texto) {
+  const k = mundoNorm(texto);
+  if (!k) return null;
+  const direto = mundoPais(k);
+  if (direto) return direto;
+  const palavras = k.split(' ');
+  while (palavras.length && _BUSCA_LIGACAO.test(palavras[0])) palavras.shift();
+  const resto = palavras.join(' ');
+  return mundoPais(resto) || (_GENTILICO_IDX[resto] ? mundoPais(_GENTILICO_IDX[resto]) : null);
+}
+
+// Autor que o dicionário não conhece, mas que ela já marcou em OUTRO livro dele: vale para todos.
+function paisMarcadoDoAutor(author) {
+  const k = mundoNorm(author);
+  if (!k || k === 'anonimo') return null;
+  const irmao = (window.BOOKS || []).find(x => x && !x.deleted && x.country && mundoNorm(x.author) === k);
+  return irmao ? mundoPais(irmao.country) : null;
+}
+
 // O país do livro: o que ela marcou em Editar livro vence; senão, a voz do autor.
 // Devolve { ...registro, origem: 'manual' | 'autor' } ou null.
 function paisDoLivro(book) {
@@ -370,11 +451,11 @@ function paisDoLivro(book) {
     const p = mundoPais(book.country);
     if (p) return { ...p, origem: 'manual' };
   }
-  const p = paisDoAutor(book.author);
+  const p = paisDoAutor(book.author) || paisMarcadoDoAutor(book.author);
   return p ? { ...p, origem: 'autor' } : null;
 }
 
 Object.assign(window, {
   MUNDO_PAISES, MUNDO_EXTRAS, MUNDO_CONTINENTES, AUTOR_PAIS,
-  mundoNorm, mundoPais, mundoPaisPorId, paisDoAutor, paisDoLivro,
+  mundoNorm, mundoPais, mundoPaisPorId, paisDoAutor, paisDoLivro, paisDaBusca, regiaoDoLivro, paisDaRegiao,
 });

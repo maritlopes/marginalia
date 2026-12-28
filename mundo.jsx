@@ -407,7 +407,7 @@ function LivroLinha({ b, extra, onClick }) {
       <BookCover title={b.title} author={b.author} tone={b.tone || 'terra'} cover={b.cover} w={34}/>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: T.serif, fontSize: 14.5, color: T.ink, lineHeight: 1.25 }}>{b.title}</div>
-        <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12, color: T.brown, marginTop: 2 }}>{b.author}</div>
+        <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12, color: T.brown, marginTop: 2 }}>{b.author}{window.regiaoDoLivro && window.regiaoDoLivro(b) ? ` · ${window.regiaoDoLivro(b)}` : ''}</div>
         {extra && <div style={{ fontFamily: T.sans, fontSize: 11, color: T.muted, marginTop: 3, lineHeight: 1.35 }}>{extra}</div>}
       </div>
     </button>
@@ -630,6 +630,9 @@ function ScreenMundo({ onNav = () => {} }) {
   const M = React.useMemo(() => calcularMundo(books), [books]);
   const [modo, setModo] = React.useState('globo');
   const [sel, setSel] = React.useState(null);
+  const [verPais, setVerPais] = React.useState(12);
+  const [procura, setProcura] = React.useState('');
+  const [naoAchou, setNaoAchou] = React.useState(false);
   const [foco, setFoco] = React.useState(null);
   const [acesos, setAcesos] = React.useState(null);    // durante o "Reviver": só os já conquistados
   const [reviverAte, setReviverAte] = React.useState(null);   // parada atual da viagem (objeto)
@@ -646,7 +649,12 @@ function ScreenMundo({ onNav = () => {} }) {
   const nCont = Object.values(M.porCont).filter(c => c.feitos > 0).length;
   const abrir = (b) => { if (typeof window.__openBook === 'function') window.__openBook(b); };
   const editar = (b) => { if (typeof window.__editBook === 'function') window.__editBook(b); };
-  const escolher = (id) => { setSel(id); if (id) setFoco({ id, t: Date.now() }); };
+  const escolher = (id) => { setSel(id); setVerPais(12); setNaoAchou(false); if (id) setFoco({ id, t: Date.now() }); };
+  const procurar = (texto) => {
+    const p = window.paisDaBusca ? (window.paisDaBusca(texto) || window.paisDaRegiao(texto)) : null;
+    if (!p) { setNaoAchou(!!texto.trim()); return; }
+    parar(); setProcura(''); escolher(p.id);
+  };
 
   // REVIVER A VIAGEM: livro a livro, na ordem da leitura — chega, fica, vai, volta.
   // Os lidos sem data acendem juntos no começo ("antes dos registros").
@@ -683,7 +691,29 @@ function ScreenMundo({ onNav = () => {} }) {
 
   const selReg = sel ? M.porPais[sel] : null;
   const selPais = sel ? (selReg ? selReg.pais : window.mundoPaisPorId(sel)) : null;
-  const selFronteira = sel && !selReg ? M.fronteira.find(f => f.p.id === sel) : null;
+  // tudo o que ela tem de cada país e ainda não leu (e os desejos), não só o já lido
+  const biblioteca = React.useMemo(() => {
+    const m = {};
+    books.forEach(b => {
+      if (!b || b.deleted || !b.title) return;
+      const p = window.paisDoLivro ? window.paisDoLivro(b) : null;
+      if (!p) return;
+      const reg = m[p.id] || (m[p.id] = { pais: p, total: 0, porLer: [], desejos: [] });
+      if (b.owned === false) { reg.desejos.push(b); return; }
+      reg.total++;
+      if (!mundoLido(b)) reg.porLer.push(b);
+    });
+    const peso = (b) => (b.status === 'reading' || b.status === 'paused') ? 0 : b.status === 'tbr' ? 1 : b.mark === 'tbr' ? 2 : 3;
+    Object.values(m).forEach(reg => {
+      reg.porLer.sort((x, y) => peso(x) - peso(y) || String(x.author || '').localeCompare(String(y.author || ''), 'pt') || x.title.localeCompare(y.title, 'pt'));
+    });
+    return m;
+  }, [books]);
+  const comLivros = React.useMemo(() => Object.values(biblioteca).filter(x => x.total > 0)
+    .sort((x, y) => x.pais.nome.localeCompare(y.pais.nome, 'pt')), [biblioteca]);
+  const selBib = sel ? biblioteca[sel] : null;
+  const situacaoDe = (b) => b.status === 'reading' ? 'Lendo agora' : b.status === 'paused' ? 'Pausado'
+    : b.status === 'tbr' ? 'Quero ler · na estante' : b.mark === 'tbr' ? 'Quero ler · no acervo' : 'Adormecido no acervo';
   const marcoAtual = MARCOS.filter(m => nPaises >= m.n).pop();
   const proximoMarco = MARCOS.find(m => nPaises < m.n);
   const emReviver = reviverAte;
@@ -772,6 +802,18 @@ function ScreenMundo({ onNav = () => {} }) {
           <div style={{ textAlign: 'center', fontFamily: T.serif, fontStyle: 'italic', fontSize: 11.5, color: 'rgba(247,241,228,0.5)', marginTop: 10 }}>
             Gire com o dedo · toque num país
           </div>
+          {/* PROCURAR UM PAÍS — por nome ("Cuba", "cubanos") ou pela lista dos que ela tem */}
+          <form onSubmit={e => { e.preventDefault(); procurar(procura); if (document.activeElement) document.activeElement.blur(); }} style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+            <input value={procura} onChange={e => { setProcura(e.target.value); setNaoAchou(false); }} placeholder="Procurar um país: Cuba, japoneses…" aria-label="Procurar um país"
+              style={{ flex: 1, minWidth: 0, padding: '10px 14px', borderRadius: 999, border: '1px solid rgba(247,241,228,0.3)', background: 'rgba(247,241,228,0.08)', color: T.cream, fontFamily: T.sans, fontSize: 13, outline: 'none' }}/>
+            <button type="submit" style={{ border: 0, borderRadius: 999, padding: '0 16px', background: T.cream, color: T.ink, fontFamily: T.sans, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Buscar</button>
+          </form>
+          {naoAchou && <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 12, color: COR.conquista[3], margin: '8px 6px 0' }}>Não reconheci esse país. Tente o nome dele, ou escolha na lista.</div>}
+          <select value={selBib && selBib.total > 0 ? sel : ''} onChange={e => { if (e.target.value) { parar(); escolher(e.target.value); } }} aria-label="Países com livros na sua biblioteca"
+            style={{ width: '100%', marginTop: 8, padding: '10px 14px', borderRadius: 999, border: '1px solid rgba(247,241,228,0.3)', background: T.ink, color: T.cream, fontFamily: T.sans, fontSize: 13, outline: 'none' }}>
+            <option value="">Países com livros na sua biblioteca ({comLivros.length})</option>
+            {comLivros.map(x => <option key={x.pais.id} value={x.pais.id}>{x.pais.nome} ({x.total})</option>)}
+          </select>
         </div>
       </div>
 
@@ -789,13 +831,30 @@ function ScreenMundo({ onNav = () => {} }) {
               <button onClick={() => setSel(null)} aria-label="Fechar" style={{ background: 'transparent', border: 0, fontSize: 18, color: T.muted, cursor: 'pointer' }}>×</button>
             </div>
             <div style={{ marginTop: 10 }}>
+              {selReg && <div style={{ ...kicker, margin: '6px 0 8px' }}>Já lidos · {selReg.livros.length}</div>}
               {selReg && selReg.livros.map(({ b, dia }) => (
                 <LivroLinha key={b.id} b={b} extra={`Lido · ${mundoDataBonita(dia)}`} onClick={() => abrir(b)}/>
               ))}
-              {!selReg && selFronteira && (
-                <LivroLinha b={selFronteira.b} extra={'Você já tem: ' + selFronteira.motivos[0]} onClick={() => abrir(selFronteira.b)}/>
+              {selBib && selBib.porLer.length > 0 && (
+                <>
+                  <div style={{ ...kicker, margin: '14px 0 8px' }}>Na sua biblioteca, para ler · {selBib.porLer.length}</div>
+                  {selBib.porLer.slice(0, verPais).map(b => (
+                    <LivroLinha key={b.id} b={b} extra={situacaoDe(b)} onClick={() => abrir(b)}/>
+                  ))}
+                  {selBib.porLer.length > verPais && (
+                    <button onClick={() => setVerPais(v => v + 30)} style={{
+                      background: 'transparent', border: 0, color: T.terra, fontFamily: T.sans, fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '8px 0 12px',
+                    }}>Mostrar mais ({selBib.porLer.length - verPais}) →</button>
+                  )}
+                </>
               )}
-              {!selReg && !selFronteira && (
+              {selBib && selBib.desejos.length > 0 && (
+                <>
+                  <div style={{ ...kicker, margin: '14px 0 8px' }}>Na lista de desejos · {selBib.desejos.length}</div>
+                  {selBib.desejos.map(b => <LivroLinha key={b.id} b={b} onClick={() => abrir(b)}/>)}
+                </>
+              )}
+              {!selReg && !selBib && (
                 <div style={{ fontFamily: T.serif, fontStyle: 'italic', fontSize: 13, color: T.brown, padding: '4px 0 12px' }}>
                   Nenhum livro daqui na sua biblioteca ainda.
                 </div>
