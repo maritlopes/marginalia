@@ -1249,6 +1249,7 @@ function nobelForAuthor(author) {
 // O app não conversa: no livro, leva de volta ao projeto. [título do projeto, uuid, ...outros nomes do livro no app]
 // Livro novo: acrescentar aqui, ou colar o link em Editar livro (campo projetoUrl, que vence esta lista).
 const PROJETOS_LEITURA = [
+  ['Vamos comprar um poeta', '01a2cd22-8449-7326-99d2-9d345228c623'],
   ['Nossas noites', '01a2cbc7-b8a6-799e-89ff-91a670059170'],
   ['Teoria geral do esquecimento', '01a2bf8a-3a52-7757-85bc-56c19bb5a7c0'],
   ['O verão em que mamãe teve olhos verdes', '01a2b94c-f360-7bad-99c1-d0f808b08f99'],
